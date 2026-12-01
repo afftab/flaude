@@ -1,0 +1,14 @@
+# tabs: 1
+# jobs-fixture: job-prune-fixture
+# The boot prune (SPEC §3.19.7): finished jobs older than 7 days are deleted once at
+# launch, off the main thread; running, pending and lost jobs are never deleted. The
+# runner copies the fixture into a throwaway FLAUDE_JOBS_DIR and freshens each job's
+# start time (`age-days`), so folders 1 and 2 (done/failed, 8 days old) must be gone
+# after the launch and the rest must survive.
+wait 800
+expect-job-folder 1 gone
+expect-job-folder 2 gone
+expect-job-folder 3 present
+expect-job-folder 4 present
+expect-job-folder 5 present
+quit

@@ -207,6 +207,9 @@ impl Controller {
                 // Only a parent that was restored too is kept (SPEC §3.9.5).
                 parent: tab.parent_id.map(TabId),
                 run: None,
+                // A restored tab is no worker: job ids live in the jobs folder, not in the
+                // session (SPEC §3.19.3).
+                job: None,
                 pinned: tab.pinned,
                 pin_cwd: tab.pin_cwd,
                 color: tab.color,

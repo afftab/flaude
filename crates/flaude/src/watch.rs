@@ -15,6 +15,9 @@ const DEBOUNCE: Duration = Duration::from_millis(300);
 static RELOAD_PENDING: AtomicBool = AtomicBool::new(false);
 /// The sub-agent viewer's own debounce flag, so its events never swallow a config reload.
 pub static VIEWER_PENDING: AtomicBool = AtomicBool::new(false);
+/// The worker-job watcher's own debounce flag, so its events never swallow a config reload
+/// (SPEC §3.19.6).
+pub static JOBS_PENDING: AtomicBool = AtomicBool::new(false);
 
 /// Keeps the OS watchers alive; dropping it stops watching.
 pub struct FileWatcher {
@@ -88,6 +91,16 @@ fn watch_directory(file: &Path) -> PathBuf {
 
 /// Watch `files`; `on_change` runs on the main thread after a debounced change.
 pub fn start(files: Vec<PathBuf>, on_change: fn()) -> Option<FileWatcher> {
+    start_files(files, on_change, &RELOAD_PENDING)
+}
+
+/// Like [`start`], with its own debounce flag, so one watcher's events never swallow
+/// another's already-scheduled callback (the config reload's, say).
+pub fn start_files(
+    files: Vec<PathBuf>,
+    on_change: fn(),
+    pending: &'static AtomicBool,
+) -> Option<FileWatcher> {
     let watched: Vec<PathBuf> = files.iter().map(|file| canonical(file)).collect();
     let mut directories: Vec<PathBuf> = watched.iter().map(|file| watch_directory(file)).collect();
     directories.sort();
@@ -96,7 +109,7 @@ pub fn start(files: Vec<PathBuf>, on_change: fn()) -> Option<FileWatcher> {
         if let Ok(event) = result
             && event_touches(&event, &watched)
         {
-            schedule_reload(on_change, &RELOAD_PENDING);
+            schedule_reload(on_change, pending);
         }
     };
     watch_directories(&directories, handler)

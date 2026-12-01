@@ -32,6 +32,7 @@ test contract. Where tests live: unit tests in the crate that implements the fea
 | M11 — Trimmed Settings, theme switch, header title | Done (manual checks owed) | `theme*.ui`, `header*.ui`; `docs/manual-tests/M11.md` |
 | M12 — Tab colours, pinned tabs, owner-only session | Done (manual checks owed) | `color*.ui`, `pin*.ui`, `guest-instance.ui`; `docs/manual-tests/M12.md` |
 | M13 — Live sessions that survive a restart | Dropped (2026-11-26) | stale detached sessions would pile up; design kept as a record: `docs/design/live-sessions.md` |
+| M15 — Worker jobs | Done (manual checks owed) | `crates/flaude-ctl/tests/jobs.rs`, `orchestration.rs`; `worker-job-*.ui`; `docs/ORCHESTRATION.md`; `docs/manual-tests/M15-worker-jobs.md` |
 
 "Done (manual checks owed)" means every automated check passes and the feature is in daily use; the
 listed human checklist has not been run end to end against the current build.
@@ -651,7 +652,7 @@ Decided 2026-11-30 (design discussion with the owner). Purpose: any agent CLI (O
   - c. `jobs` lists jobs and states; `kill <id>` ends a running one.
 3.19.2 **Harness table** (`config.toml`, `[workers]`): `name = "<shell command template>"`, e.g. `opencode = "opencode run {prompt}"`. `spawn` accepts only a name in the table; the orchestrator can never supply a command. The template is run by `/bin/sh -c`; `{prompt}` is replaced by `"$FLAUDE_TASK"`, an environment variable holding the task text, so the text is never parsed by the shell. A task is at most 64 KiB. A new tool is one line of config; nothing in Flaude knows a tool's name.
 3.19.3 **Job folder**: `~/Library/Application Support/Flaude/jobs/<id>/`, mode 0700, symlinks never followed. The id is a counter; the folder is created with `mkdir`, so concurrent spawns cannot collide (a taken id is retried). Files: `task.md`, `meta.json` (`version`, harness, cwd, parent tab, start time; readers ignore unknown fields), `lock`, `result.md` (the worker's stdout, capped at 1 MiB with a final marker line when cut), `status` (`done <exit>` or `failed <exit>`).
-3.19.4 **Algorithm** (the only mechanism; there is no pid file and no other fallback):
+3.19.4 **Algorithm** (the only mechanism; no state decision ever uses a pid, and there is no other fallback. A `pid` file exists only so `wait` can be woken the instant a wrapper dies (kqueue exit event, then the disk decides, re-checking for up to 1 s because the kernel can announce an exit slightly before the lock is released) and so `kill` can signal the wrapper):
   - a. `spawn` writes the folder, then asks the app (the existing `tab.new --run --parent` request) to open a tab running `flaude-ctl run-job <id>`. If the app refuses, the folder is deleted and the error is returned.
   - b. `run-job` takes an exclusive `flock` on `lock` and keeps it for its whole life; it exits without running if the lock is held or `status` exists. It runs the harness template, copies stdout to `result.md` while the terminal shows it live, and as its last act writes `status` through a temporary file and a rename.
   - c. State is computed, never stored: `status` exists → finished (done/failed from its content); no `status`, lock held → running; no `status`, lock not held and never taken → pending, and `lost` once the job is older than `PENDING_GRACE` (30 s); no `status`, lock not held and was taken → lost. The OS drops the lock when the wrapper dies, even on `kill -9`, so a dead wrapper is always detected.
@@ -1008,13 +1009,19 @@ mode = "system"             # system | light | dark (§3.14.4)
 enabled = true
 sound = false
 
+[workers]
+# opencode = "opencode run {prompt}"  # harness template for `flaude-ctl spawn` (§3.19.2); one key per harness name
+
+[jobs]
+# max_running = 5                      # at most this many jobs run at once (§3.19.5)
+
 [keybinds]
 # one key per action id of §6.5, e.g. new_tab = "cmd+t"; a value that does not parse keeps the default
 
 [ghostty]
 # extra_config = "~/.config/flaude/ghostty.conf"   # a Flaude-specific Ghostty config, layered after the user's
 ```
-There is no `[agents]` section. `general.install_hooks` (default true) lets the app keep Claude Code's hooks installed (§3.8.5); the status line is installed only by the explicit `flaude-ctl install-statusline` (§3.11.3).
+There is no `[agents]` section. `[workers]` and `[jobs]` (§3.19) are read by `flaude-ctl`; the app tolerates and preserves them like any unknown table. `general.install_hooks` (default true) lets the app keep Claude Code's hooks installed (§3.8.5); the status line is installed only by the explicit `flaude-ctl install-statusline` (§3.11.3).
 8.2.1 Terminal settings (font, theme, cursor, scrollback, option-as-alt, …) come from **Ghostty's own config**. Flaude doesn't duplicate them.
 8.2.2 Invalid config → a logged error and a banner naming the line and key (the Settings window shows a message and disables its controls, §3.14.5). A syntax error uses the defaults for everything; a value of the wrong type costs only its own setting (that line is skipped, every other key applies).
 
@@ -1261,6 +1268,13 @@ Status: **Dropped by the owner on 2026-11-26.** A spike proved the approach work
 - 12.13.2 Decision: not built.
 - 12.13.3-12.13.11 Withdrawn with the decision (product crate, surface wiring, registry, detection, stable socket, Settings switch, hardening, acceptance and limits).
 - Restart behaviour is unchanged: the tab list is restored with fresh shells (§8.1, §3.17.5).
+
+### M15 — Worker jobs
+Status: Done (verified by unit and integration tests: the state table, the chaos kills at the four seam points, the cap, the grace, the close-on-exec proof, 50 simultaneous spawns and the end-to-end orchestrator loop in `crates/flaude-ctl/tests/jobs.rs` and `orchestration.rs`; the sidebar states by `worker-job-states.ui`, `worker-job-prune.ui`), manual checks owed: `docs/manual-tests/M15-worker-jobs.md` (real OpenCode/Cursor/Claude workers, five at once, a closed worker tab, a kill -9'd wrapper, quit and relaunch with a stale job).
+- 12.15.1 `flaude-ctl spawn/wait/jobs/kill` and the `run-job` wrapper (§3.19.1–3.19.5): job folders (0700), the harness table from `[workers]`, the pid-free state machine (`status` / `flock` / 30 s grace), `wait` woken by FSEvents, the wrapper's exit and the grace deadline, the running cap, 7-day prune at launch.
+- 12.15.2 The app side (§3.19.6, §3.19.7): nested worker tabs whose rows show the job state (computed from the same pure state machine over the folder), notifications on active → ended, boot prune; driver commands `job-fake`, `expect-job-state`, `expect-job-folder`.
+- 12.15.3 Orchestrator-facing docs (§3.19.9): `docs/ORCHESTRATION.md` (paste text + setup), a README section, and the end-to-end loop test (`spawn` → the tab's `run-job` by hand → `wait` → `result.md` → `jobs` → `kill` on a running job).
+- **Accept:** §3.19.10 (every state-table row, chaos kills ending in the right state within a bound, 50 distinct ids, the sixth refused, a clear error on a read-only root, no child can inherit the lock descriptor), the driver script through the real sidebar, `docs/manual-tests/M15-worker-jobs.md`.
 
 ### Later (not v1)
 - Tab groups/sections in the sidebar.

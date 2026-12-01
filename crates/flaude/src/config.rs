@@ -265,6 +265,14 @@ pub const TEMPLATE: &str = r#"# Flaude settings.
 #light_theme = ""
 #dark_theme = ""
 
+#[workers]
+# Harness templates for `flaude-ctl spawn` (SPEC §3.19.2): one key per harness name, the
+# value is a shell command whose {prompt} becomes the task text.
+#opencode = "opencode run {prompt}"
+
+#[jobs]
+#max_running = 5               # at most this many worker jobs run at once (SPEC §3.19.5)
+
 #[keybinds]
 #new_tab = "cmd+t"             # any action, e.g. toggle_sidebar = "cmd+b"
 
@@ -630,6 +638,35 @@ mod tests {
         let bad = Config::parse("[sidebar]\ncompact = \"yes\"\n");
         assert!(bad.error.is_some());
         assert!(!bad.config.sidebar.compact);
+    }
+
+    #[test]
+    fn worker_and_jobs_tables_are_accepted_without_a_notice() {
+        // `[workers]` and `[jobs]` (SPEC §3.19) belong to `flaude-ctl`; the app does not
+        // read them, so any content is an unknown table: tolerated, never a notice.
+        let text = "[workers]\nopencode = \"opencode run {prompt}\"\n\n[jobs]\nmax_running = 2\n";
+        let loaded = Config::parse(text);
+        assert!(loaded.error.is_none(), "{:?}", loaded.error);
+        assert!(loaded.notices.is_empty(), "{:?}", loaded.notices);
+        assert!(loaded.config == Config::default());
+    }
+
+    #[test]
+    fn a_bad_value_in_the_worker_tables_is_still_tolerated() {
+        // A type the app would refuse on its own keys cannot matter here: the tables are
+        // not the app's, and refusing the line would rewrite the user's file.
+        let text = "[workers]\nbroken = 7\n[jobs]\nmax_running = \"many\"\n";
+        let loaded = Config::parse(text);
+        assert!(loaded.error.is_none(), "{:?}", loaded.error);
+        assert!(loaded.notices.is_empty(), "{:?}", loaded.notices);
+    }
+
+    #[test]
+    fn the_template_names_both_worker_tables() {
+        assert!(TEMPLATE.contains("#[workers]"));
+        assert!(TEMPLATE.contains("#[jobs]"));
+        assert!(TEMPLATE.contains("#opencode = \"opencode run {prompt}\""));
+        assert!(TEMPLATE.contains("#max_running = 5"));
     }
 
     #[test]

@@ -1,10 +1,10 @@
 //! `flaude-ctl` entry point: argument parsing and command dispatch.
 
 use clap::{Parser, Subcommand};
-use flaude_ctl::{doctor, hook, install, statusline};
+use flaude_ctl::{doctor, hook, install, jobs, statusline};
 use flaude_proto::protocol::{TabFocusParams, TabNewParams, TabPinParams, TabRenameParams};
 use flaude_proto::{
-    Client, ProtoError, Request, TabInfo, TabListResult, clean_title, paths, validate_run,
+    Client, ProtoError, Request, TabInfo, TabListResult, clean_title, validate_run,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -55,6 +55,37 @@ enum Cmd {
     InstallStatusline(SettingsArgs),
     /// Unwrap Claude Code's status line again
     UninstallStatusline(SettingsArgs),
+    /// Hand a task to a worker: create a job and open its tab (SPEC §3.19.1a)
+    Spawn {
+        /// Harness from the config's [workers] table
+        harness: String,
+        /// Task text, or @file to read the task from a file
+        task: String,
+        /// Working directory of the job (default: this directory)
+        #[arg(long)]
+        cwd: Option<String>,
+    },
+    /// Block until the first listed job finishes or is lost (SPEC §3.19.1b)
+    Wait {
+        /// Job ids to watch
+        ids: Vec<u64>,
+        /// Give up after this many seconds, printing `<id> running` (default 90)
+        #[arg(long)]
+        timeout: Option<u64>,
+    },
+    /// List jobs and their states (SPEC §3.19.1c)
+    Jobs,
+    /// End a running job (SPEC §3.19.1c)
+    Kill {
+        /// The job id, as `spawn` printed it
+        id: u64,
+    },
+    /// Run one job's harness in this terminal; `spawn` opens tabs for it (SPEC §3.19.4b)
+    #[command(hide = true)]
+    RunJob {
+        /// The job id, as `spawn` printed it
+        id: u64,
+    },
 }
 
 #[derive(clap::Args)]
@@ -142,6 +173,9 @@ fn main() -> ExitCode {
     if let Cmd::Statusline { chain_b64 } = &cli.cmd {
         return statusline::run(chain_b64.as_deref());
     }
+    if let Cmd::RunJob { id } = &cli.cmd {
+        return ExitCode::from(jobs::run::run(*id) as u8);
+    }
     match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -152,32 +186,7 @@ fn main() -> ExitCode {
 }
 
 fn discover(cli: &Cli) -> Result<PathBuf, String> {
-    if let Some(s) = &cli.socket {
-        return Ok(s.clone());
-    }
-    if let Some(s) = std::env::var_os("FLAUDE_SOCKET").filter(|s| !s.is_empty()) {
-        return Ok(s.into());
-    }
-    let run_dir = cli
-        .run_dir
-        .clone()
-        .or_else(paths::default_run_dir)
-        .ok_or("cannot locate run directory (HOME unset)")?;
-    // The app may have fallen back to the short per-user directory when the run dir path is
-    // too long for a unix socket; look in both.
-    let fallback = paths::fallback_dir(paths::current_uid());
-    let mut live = paths::live_sockets_both(&run_dir, &fallback);
-    match live.len() {
-        0 => Err(format!(
-            "no running Flaude found (looked in {} and {})",
-            run_dir.display(),
-            fallback.display()
-        )),
-        1 => Ok(live.remove(0)),
-        n => Err(format!(
-            "{n} running Flaude instances found; pick one with --socket"
-        )),
-    }
+    jobs::discover_socket(cli.socket.as_deref(), cli.run_dir.as_deref())
 }
 
 fn call(cli: &Cli, req: Request) -> Result<flaude_proto::Response, String> {
@@ -213,7 +222,60 @@ fn run(cli: Cli) -> Result<(), String> {
         Cmd::UninstallHooks(args) => hooks_cmd(args, false),
         Cmd::InstallStatusline(args) => statusline_cmd(args, true),
         Cmd::UninstallStatusline(args) => statusline_cmd(args, false),
+        Cmd::Spawn { harness, task, cwd } => spawn_cmd(&cli, harness, task, cwd.clone()),
+        Cmd::Wait { ids, timeout } => wait_cmd(ids, *timeout),
+        Cmd::Jobs => jobs_cmd(),
+        Cmd::Kill { id } => kill_cmd(*id),
+        Cmd::RunJob { .. } => unreachable!("handled in main"),
     }
+}
+
+/// `spawn` (SPEC §3.19.1a): one short line, `job <id> <folder>`.
+fn spawn_cmd(cli: &Cli, harness: &str, task: &str, cwd: Option<String>) -> Result<(), String> {
+    let args = jobs::spawn::SpawnArgs {
+        harness: harness.to_string(),
+        task: task.to_string(),
+        cwd: cwd.map(PathBuf::from),
+        socket: cli.socket.clone(),
+    };
+    let line = jobs::spawn::spawn(args)?;
+    println!("{line}");
+    Ok(())
+}
+
+/// `wait` (SPEC §3.19.1b): block, no polling, for the first job to end.
+fn wait_cmd(ids: &[u64], timeout: Option<u64>) -> Result<(), String> {
+    let seconds = timeout.unwrap_or(jobs::wait::DEFAULT_TIMEOUT.as_secs());
+    let args = jobs::wait::WaitArgs {
+        ids: ids.to_vec(),
+        timeout: Duration::from_secs(seconds),
+    };
+    jobs::wait::wait(args)
+}
+
+/// `jobs` (SPEC §3.19.1c): id, state, harness, age; one line per job.
+fn jobs_cmd() -> Result<(), String> {
+    let root = jobs::root::jobs_root()?;
+    let now = jobs::store::now_ms();
+    let rows = jobs::store::list_jobs(&root, now).map_err(|error| error.to_string())?;
+    for row in rows {
+        let age = jobs::store::format_age(row.age);
+        println!("{} {} {} {}", row.id, row.state.name(), row.harness, age);
+    }
+    Ok(())
+}
+
+/// `kill` (SPEC §3.19.1c): SIGTERM to the wrapper, which forwards it to the harness.
+fn kill_cmd(id: u64) -> Result<(), String> {
+    let root = jobs::root::jobs_root()?;
+    match jobs::store::kill(&root, id)? {
+        jobs::store::KillOutcome::Signalled { pid } => println!("killed {id} (pid {pid})"),
+        jobs::store::KillOutcome::NotRunning { state } => {
+            return Err(format!("job {id} is {}, nothing to kill", state.name()));
+        }
+        jobs::store::KillOutcome::NoSuchJob => return Err(format!("no such job {id}")),
+    }
+    Ok(())
 }
 
 /// Claude Code's user settings file: explicit `--settings`, else `$CLAUDE_CONFIG_DIR`, else

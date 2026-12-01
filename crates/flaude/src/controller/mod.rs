@@ -13,6 +13,7 @@ mod commands;
 mod cwd;
 mod detect;
 mod ipc_handler;
+mod jobs;
 mod lifecycle;
 mod notice;
 pub(crate) mod platform;
@@ -69,6 +70,8 @@ pub struct Controller {
     pub(crate) delegate: Retained<AppDelegate>,
     pub(crate) notifier: Notifier,
     pub(crate) watcher: RefCell<Option<FileWatcher>>,
+    /// The worker-job watcher (SPEC §3.19.6); restarted when a worker tab appears.
+    pub(crate) job_watcher: RefCell<Option<FileWatcher>>,
     pub(crate) session: SessionState,
     pub(crate) pending: PendingUpdates,
     pub(crate) status: StatusTracker,
@@ -139,6 +142,7 @@ impl Controller {
             delegate: parts.delegate,
             notifier: Notifier::new(parts.mtm),
             watcher: RefCell::new(None),
+            job_watcher: RefCell::new(None),
             session: SessionState::new(parts.role),
             pending: PendingUpdates::default(),
             status: StatusTracker::default(),
@@ -165,6 +169,12 @@ impl Controller {
     }
 
     /// Publish this controller as the singleton and wire the store observer.
+    /// Start the worker-job side (SPEC §3.19): the launch prune (§3.19.7) and the jobs
+    /// watcher (§3.19.6). Called once from the boot sequence.
+    pub fn start_jobs(&self) {
+        jobs::start_jobs(self);
+    }
+
     pub fn install(self: Rc<Self>) -> Rc<Controller> {
         CONTROLLER.with(|slot| *slot.borrow_mut() = Some(self.clone()));
         self.store.subscribe(|change| {

@@ -163,6 +163,26 @@ pub enum Command {
         tab: usize,
         kind: AgentKind,
     },
+    /// `job-fake <id> running|done|failed|lost`: write a fixture job folder under
+    /// `$FLAUDE_JOBS_DIR` and, when no tab runs the job yet, open its worker tab through
+    /// the real `tab.new` request path (SPEC §3.19). `running` holds the job's flock from
+    /// this process until a later `job-fake` ends it (the killed wrapper of `lost`).
+    JobFake {
+        id: u64,
+        state: JobFakeState,
+    },
+    /// The state tab `tab`'s job currently has (`expect-job-state`), as the app computed
+    /// it from the folder (SPEC §3.19.6).
+    ExpectJobState {
+        tab: usize,
+        state: JobFakeState,
+    },
+    /// The job folder `<id>` exists or not (`expect-job-folder <id> present|gone`): the
+    /// boot prune of SPEC §3.19.7.
+    ExpectJobFolder {
+        id: u64,
+        present: bool,
+    },
     /// The kind tab `tab` currently shows (`expect-agent-kind`).
     ExpectAgentKind {
         tab: usize,
@@ -394,6 +414,43 @@ pub enum Command {
     /// the signal source saves the session and exits, so it ends the script like `quit`.
     Signal(TerminationSignal),
     Quit,
+}
+
+/// The states a worker job can have (SPEC §3.19.4c): the four a `job-fake` fixture can
+/// write, plus `pending` which only the app computes. `done` and `failed` carry the
+/// fixture exit codes 0 and 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JobFakeState {
+    Pending,
+    Running,
+    Done,
+    Failed,
+    Lost,
+}
+
+impl JobFakeState {
+    /// The word the script writes.
+    pub fn name(self) -> &'static str {
+        match self {
+            JobFakeState::Pending => "pending",
+            JobFakeState::Running => "running",
+            JobFakeState::Done => "done",
+            JobFakeState::Failed => "failed",
+            JobFakeState::Lost => "lost",
+        }
+    }
+
+    /// The word in a script (`pending|running|done|failed|lost`).
+    fn from_word(word: &str) -> Option<JobFakeState> {
+        match word {
+            "pending" => Some(JobFakeState::Pending),
+            "running" => Some(JobFakeState::Running),
+            "done" => Some(JobFakeState::Done),
+            "failed" => Some(JobFakeState::Failed),
+            "lost" => Some(JobFakeState::Lost),
+            _ => None,
+        }
+    }
 }
 
 /// A parse failure with its 1-based line number.
@@ -770,6 +827,50 @@ fn expect_agent_kind_cmd(args: &[String], line: usize) -> Result<Command, ParseE
 /// An agent kind name exactly as `AgentKind::name` writes it.
 fn agent_kind(token: &str, line: usize) -> Result<AgentKind, ParseError> {
     kind_from_name(token).ok_or_else(|| err(line, format!("unknown agent kind: {token}")))
+}
+
+/// `job-fake <id> running|done|failed|lost`
+fn job_fake_cmd(args: &[String], line: usize) -> Result<Command, ParseError> {
+    exactly(args, line, 2, "job-fake <id> running|done|failed|lost")?;
+    let state = job_fake_state(&args[1], line)?;
+    if state == JobFakeState::Pending {
+        return Err(err(
+            line,
+            "job-fake writes what the wrapper would: pending is only ever computed",
+        ));
+    }
+    Ok(Command::JobFake {
+        id: whole(&args[0], line, "job id")?,
+        state,
+    })
+}
+
+/// `expect-job-state <tab> pending|running|done|failed|lost`
+fn expect_job_state_cmd(args: &[String], line: usize) -> Result<Command, ParseError> {
+    exactly(args, line, 2, "expect-job-state <tab> <state>")?;
+    Ok(Command::ExpectJobState {
+        tab: index(&args[0], line, "tab index")?,
+        state: job_fake_state(&args[1], line)?,
+    })
+}
+
+/// `expect-job-folder <id> present|gone`
+fn expect_job_folder_cmd(args: &[String], line: usize) -> Result<Command, ParseError> {
+    exactly(args, line, 2, "expect-job-folder <id> present|gone")?;
+    let present = match args[1].as_str() {
+        "present" => true,
+        "gone" => false,
+        other => return Err(err(line, format!("unknown folder state: {other}"))),
+    };
+    Ok(Command::ExpectJobFolder {
+        id: whole(&args[0], line, "job id")?,
+        present,
+    })
+}
+
+/// One job-state word.
+fn job_fake_state(token: &str, line: usize) -> Result<JobFakeState, ParseError> {
+    JobFakeState::from_word(token).ok_or_else(|| err(line, format!("unknown job state: {token}")))
 }
 
 /// `expect-sidebar shown|hidden`
@@ -1375,6 +1476,9 @@ const COMMANDS: &[(&str, Parser)] = &[
     ("expect-sidebar", expect_sidebar_cmd),
     ("set-agent-kind", set_agent_kind_cmd),
     ("expect-agent-kind", expect_agent_kind_cmd),
+    ("job-fake", job_fake_cmd),
+    ("expect-job-state", expect_job_state_cmd),
+    ("expect-job-folder", expect_job_folder_cmd),
     ("target-window", target_window_cmd),
     ("click-id", click_id_cmd),
     ("set-switch", set_switch_cmd),

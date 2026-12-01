@@ -314,6 +314,63 @@ fn parses_the_agent_kind_commands() {
 }
 
 #[test]
+fn parses_the_worker_job_commands() {
+    let commands = parse(
+        "job-fake 1 running\njob-fake 2 done\njob-fake 3 failed\njob-fake 4 lost\nexpect-job-state 1 done\nexpect-job-folder 2 gone\n",
+    );
+    assert_eq!(
+        commands,
+        vec![
+            Command::JobFake {
+                id: 1,
+                state: JobFakeState::Running
+            },
+            Command::JobFake {
+                id: 2,
+                state: JobFakeState::Done
+            },
+            Command::JobFake {
+                id: 3,
+                state: JobFakeState::Failed
+            },
+            Command::JobFake {
+                id: 4,
+                state: JobFakeState::Lost
+            },
+            Command::ExpectJobState {
+                tab: 1,
+                state: JobFakeState::Done
+            },
+            Command::ExpectJobFolder {
+                id: 2,
+                present: false
+            },
+        ]
+    );
+    assert!(
+        parse_err("job-fake 1 banana\n")
+            .message
+            .contains("unknown job state")
+    );
+    assert!(parse_err("job-fake 1\n").message.contains("needs 2"));
+    // `pending` is a state only the app computes: a fixture cannot write it.
+    assert!(
+        parse_err("job-fake 1 pending\n")
+            .message
+            .contains("pending is only ever computed")
+    );
+    assert!(
+        parse("expect-job-state 1 pending\n").len() == 1,
+        "the app can be in pending"
+    );
+    assert!(
+        parse_err("expect-job-folder 1 here\n")
+            .message
+            .contains("unknown folder state")
+    );
+}
+
+#[test]
 fn parses_expect_row_editable() {
     assert_eq!(
         parse("expect-row-editable 1 false\n"),

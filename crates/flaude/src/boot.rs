@@ -57,6 +57,9 @@ pub fn boot(mtm: MainThreadMarker, delegate: &AppDelegate) {
     observe_input_source(delegate);
     show_window(mtm, &window);
     controller.start_ipc();
+    // Worker jobs (SPEC §3.19): prune old finished jobs once (§3.19.7) and watch the jobs
+    // root for worker tabs' states (§3.19.6).
+    controller.start_jobs();
     controller.start_session(saved);
     // SIGTERM/SIGHUP save the session before the app exits (SPEC §8.1.1).
     crate::controller::signal_save::install();

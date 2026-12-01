@@ -1,6 +1,6 @@
 # Backlog
 
-(Updated 2026-11-30.)
+(Updated 2026-12-01.)
 
 ## Open
 
@@ -20,6 +20,17 @@ Work still to do, most urgent first. Each item says how it was found.
    siblings and click-to-select were verified through the same code paths (debug hooks and unit tests);
    synthetic mouse events do not reach AppKit here. `docs/manual-tests/M9-spawned-tabs.md` covers them for a
    human. Found while verifying those features through the debug hooks.
+5. **Worker jobs: prune keeps `lost` jobs.** Only `done`/`failed` folders older than 7 days are deleted at
+   launch (SPEC 3.19.7 names running/pending as never-deleted; lost was left in place conservatively).
+   Decide whether lost jobs should prune too, then align the store and the `worker-job-prune.ui` fixture.
+   Found in the T31 report while finishing M15.
+6. **Worker jobs: Ctrl-C (SIGINT) is not forwarded.** `run-job` forwards SIGTERM/SIGHUP to the harness's
+   process group; typing Ctrl-C in a worker tab kills the wrapper (the job reads `lost`) but leaves the
+   harness's process group running. Same one-line follow-up as the SIGTERM forwarder if the owner wants it.
+   Found in the T31 report while finishing M15.
+7. **A failed/lost worker does not bump the Dock badge.** SPEC 3.19.6 names only the sidebar row mark;
+   the badge counts tabs that need input. Decide whether a failed/lost worker should count. Found in the
+   T32 report while finishing M15.
 
 ## Parked
 

@@ -421,6 +421,27 @@ nested only when its parent is restored too).
 
 The human test procedure is in `docs/manual-tests/M9-spawned-tabs.md`.
 
+## Delegating to other agents
+
+Flaude can be the lens on work you hand to other agent CLIs: any orchestrator agent
+(OpenCode, Cursor, Claude Code, ...) that can run a shell command hands a task to a worker
+agent CLI, and Flaude shows the worker as a nested tab while it runs — no protocol, no tool
+schema, no extra setup beyond one config line per tool:
+
+```sh
+flaude-ctl spawn opencode "Fix the failing test in crates/api; run cargo test"
+flaude-ctl wait <id>      # blocks; prints <id> done|failed|lost <exit> <result path>
+flaude-ctl jobs           # what is running, pending, finished
+flaude-ctl kill <id>      # end a running job
+```
+
+The worker's answer lands in `result.md` inside the job folder (private, under
+`~/Library/Application Support/Flaude/jobs/`); at most 5 jobs (`jobs.max_running`) run at
+once and a `spawn` over the limit prints `busy` — the orchestrator calls `wait` and retries.
+The text to paste into your orchestrator's instruction file, the `[workers]` config table,
+and everything else about the flow: `docs/ORCHESTRATION.md`. The human test procedure is in
+`docs/manual-tests/M15-worker-jobs.md`.
+
 ## Pinned tabs, tab colours, one session per state directory
 
 **Pinning.** ⌘⌥P, `Shell ▸ Pin Tab` or the row context menu pins the active tab. A pinned

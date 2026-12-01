@@ -82,6 +82,9 @@ pub struct TabSpec {
     pub parent: Option<TabId>,
     /// A command to type into the new shell and submit (SPEC §3.9.5).
     pub run: Option<String>,
+    /// The worker job the tab runs (SPEC §3.19.6): parsed from a `run` text of
+    /// `flaude-ctl run-job <id>`; `None` for every other tab.
+    pub job: Option<u64>,
     /// Restore the tab as a pinned bookmark (SPEC §3.17.1).
     pub pinned: bool,
     /// The directory a restored pinned tab returns to.
@@ -182,6 +185,7 @@ impl Controller {
             activate,
             parent: None,
             run: None,
+            job: None,
             pinned: false,
             pin_cwd: None,
             color: None,
@@ -215,6 +219,7 @@ impl Controller {
         tab.pinned = spec.pinned;
         tab.pin_cwd = spec.pin_cwd;
         tab.color.explicit = spec.color;
+        tab.job = spec.job;
         let added = self.store.update(|store| match parent {
             Some(parent) => store.add_with_parent(tab, Some(parent)),
             None => store.add(tab),
@@ -235,6 +240,11 @@ impl Controller {
             self.activate(id);
         } else {
             self.hide_tab(id);
+        }
+        // A worker tab is probed the first time it is seen, so an already-finished job
+        // shows its mark at once (SPEC §3.19.6), and the watcher covers its status file.
+        if let Some(job) = spec.job {
+            self.job_seen(id, job);
         }
         // Surface creation is a detection trigger (SPEC §3.10.2); the process starts after
         // the surface exists, so look once the current call stack has unwound.

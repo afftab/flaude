@@ -6,6 +6,7 @@
 
 use crate::agent_detect::title::{cwd_title, resolve_title};
 use crate::status::TabStatus;
+use flaude_ctl::jobs::state::JobState;
 use flaude_proto::status::SubAgent;
 use flaude_proto::{AgentKind, AgentPhase, Awaiting, BackgroundTask};
 use std::borrow::Cow;
@@ -141,6 +142,13 @@ pub struct Tab {
     pub pin_cwd: Option<PathBuf>,
     /// The tab's palette slot (SPEC §3.16).
     pub color: TabColor,
+    /// The worker job the tab runs (SPEC §3.19.6): `Some(id)` when the tab was opened by
+    /// `flaude-ctl spawn`, whose `tab.new` run text names the job. Runtime only: a restored
+    /// tab has none, because the job folder does not belong to the session (§3.19.3).
+    pub job: Option<u64>,
+    /// The job's computed state (SPEC §3.19.4c), kept current by the jobs watcher. `None`
+    /// until the first probe after the tab was seen.
+    pub job_state: Option<JobState>,
 }
 
 impl Tab {
@@ -159,6 +167,8 @@ impl Tab {
             pinned: false,
             pin_cwd: None,
             color: TabColor::default(),
+            job: None,
+            job_state: None,
         }
     }
 
@@ -1017,6 +1027,19 @@ impl TabStore {
             tab.unread = true;
         }
         self.record_update(id, Fields::STATUS);
+    }
+
+    /// Record a worker tab's job state (SPEC §3.19.6). Returns the state it replaced when
+    /// the state changed (`None` when the tab does not exist or nothing changed), so the
+    /// caller can react to the transition — a notification, say (SPEC §7.7.2).
+    pub fn set_job_state(&mut self, id: TabId, state: JobState) -> Option<JobState> {
+        let tab = self.get_mut(id)?;
+        if tab.job_state == Some(state) {
+            return None;
+        }
+        let previous = tab.job_state.replace(state);
+        self.record_update(id, Fields::STATUS);
+        previous
     }
 
     pub fn set_exited(&mut self, id: TabId, code: Option<u32>) {

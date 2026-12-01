@@ -1,0 +1,36 @@
+# tabs: 1
+# Worker jobs in the app (SPEC §3.19.6): each `job-fake` writes a fixture folder in the
+# throwaway FLAUDE_JOBS_DIR and opens the worker tab through the real `tab.new` request
+# path (what `flaude-ctl spawn` sends). The app learns the state only from the folder:
+# `done`/`failed` arrive through the watched `status` file, `lost` (the wrapper killed)
+# through the lock probe on the child-ended report. Running = working ring, done =
+# finished mark, failed/lost = failed badge; each worker is a nested row under its parent.
+rename-tab 0 orchestrator
+job-fake 1 running
+wait 900
+expect-tabs 2
+expect-job-state 1 running
+expect-notify 0
+job-fake 1 done
+wait 1200
+expect-job-state 1 done
+expect-notify 1
+job-fake 2 running
+wait 900
+expect-tabs 3
+expect-job-state 2 running
+job-fake 2 failed
+wait 1200
+expect-job-state 2 failed
+expect-notify 2
+job-fake 3 running
+wait 900
+expect-tabs 4
+expect-job-state 3 running
+job-fake 3 lost
+wait 500
+expect-job-state 3 lost
+expect-notify 3
+# the workers stay nested under the orchestrator, in creation order (SPEC §3.19.6)
+expect-tab-order "orchestrator" "worker 1" "worker 2" "worker 3"
+quit

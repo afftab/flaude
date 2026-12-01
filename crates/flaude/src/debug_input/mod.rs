@@ -63,6 +63,9 @@
 //! | `expect-row-editable <row> <true\|false>` | assert whether `row`'s title field is in its rename state |
 //! | `expect-banner <text>` | assert the exit banner's text (empty = no banner; a trailing `*` matches any ending) |
 //! | `resize-window <width> <height>` | resize the main window (as a drag would) |
+//! | `job-fake <id> running\|done\|failed\|lost` | write a fixture job folder under `$FLAUDE_JOBS_DIR` and open its worker tab through the real `tab.new` path (§3.19); `running` holds the job's flock until a later `job-fake` ends it |
+//! | `expect-job-state <tab> <state>` | assert the job state the app computed for the tab's worker (§3.19.6: `pending\|running\|done\|failed\|lost`) |
+//! | `expect-job-folder <id> present\|gone` | assert whether the job folder still exists (§3.19.7, the boot prune) |
 //! | `expect-header-dot-before-title` | the header's hue dot ends just where the centred title text begins (it was re-placed after a resize) |
 //! | `signal TERM\|HUP` | deliver the signal to this process: the signal source saves the session and exits (§8.1.1); ends the script like `quit`, and `# expect-state-tabs` checks what was saved |
 //! | `quit` | end the script |
@@ -102,7 +105,8 @@ use flaude_proto::AgentKind;
 use objc2::Message;
 use objc2_app_kit::{NSApplication, NSScreen, NSView};
 use objc2_foundation::{NSPoint, NSPointInRect, NSSize, NSString};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
@@ -111,7 +115,11 @@ mod events;
 mod script;
 
 use events::Poster;
-use script::{Command, Focus};
+use flaude_ctl::jobs::lock::JobLock;
+use flaude_ctl::jobs::root::jobs_root;
+use flaude_ctl::jobs::state::Status;
+use flaude_ctl::jobs::store::{self, JobPaths};
+use script::{Command, Focus, JobFakeState};
 
 /// The env var that names the script to play (SPEC §11.4).
 pub const INPUT_SCRIPT_ENV: &str = "FLAUDE_DEBUG_INPUT";
@@ -133,6 +141,9 @@ struct Driver {
     last_mouse: Cell<NSPoint>,
     /// The sampler count at the last `mark-samples`.
     sample_mark: Cell<u64>,
+    /// The flocks `job-fake running` holds (the fake wrapper), one per job id. Dropping
+    /// one releases the lock, which is what `job-fake lost` (the killed wrapper) means.
+    job_locks: RefCell<HashMap<u64, JobLock>>,
 }
 
 /// Whether this launch is driven by the input driver (`FLAUDE_DEBUG_INPUT`). Driven
@@ -197,8 +208,35 @@ pub fn start(controller: &Rc<Controller>) {
         failures: Cell::new(0),
         last_mouse: Cell::new(window_centre(controller)),
         sample_mark: Cell::new(0),
+        job_locks: RefCell::new(HashMap::new()),
     });
     driver.schedule(0, STARTUP_DELAY);
+}
+
+/// Create the fixture folder of a job when it does not exist yet: folder 0700 and a
+/// meta.json with a fresh start time (what `flaude-ctl spawn` writes, SPEC §3.19.3).
+fn ensure_fixture(paths: &JobPaths) -> Result<(), String> {
+    use std::os::unix::fs::DirBuilderExt;
+    if paths.folder.is_dir() {
+        return Ok(());
+    }
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&paths.folder)
+        .map_err(|error| {
+            format!(
+                "job-fake: cannot create {}: {error}",
+                paths.folder.display()
+            )
+        })?;
+    let meta = serde_json::json!({
+        "version": store::META_VERSION,
+        "harness": "test",
+        "cwd": "/tmp",
+        "start_ms": store::now_ms(),
+    });
+    std::fs::write(paths.meta(), format!("{meta}"))
+        .map_err(|error| format!("job-fake: cannot write the meta: {error}"))
 }
 
 fn window_centre(controller: &Controller) -> NSPoint {
@@ -262,6 +300,14 @@ impl Driver {
             | Command::ClickRow { .. }
             | Command::ClickTitle { .. }
             | Command::MenuItem { .. } => self.execute_keys(command),
+            _ => self.execute_app_state(command),
+        }
+    }
+
+    /// Commands that drive or inspect app state: the sidebar, agent status, the viewer,
+    /// worker jobs and the rest of the Flaude extensions.
+    fn execute_app_state(self: &Rc<Self>, command: &Command) -> Result<(), String> {
+        match command {
             Command::ExpectTitle { .. }
             | Command::RenameTab { .. }
             | Command::ExpectPinned { .. }
@@ -279,6 +325,9 @@ impl Driver {
             Command::SetAgentKind { .. } | Command::ExpectAgentKind { .. } => {
                 self.execute_agent_kind(command)
             }
+            Command::JobFake { .. }
+            | Command::ExpectJobState { .. }
+            | Command::ExpectJobFolder { .. } => self.execute_job_commands(command),
             Command::SubagentStart { .. }
             | Command::OpenSubagent { .. }
             | Command::ExpectViewer { .. }
@@ -1101,6 +1150,171 @@ impl Driver {
             )),
             None => self.fail(&format!("expect-agent-kind {tab}: no such tab")),
         }
+    }
+
+    /// Worker-job fixtures and expectations (SPEC §3.19): the fixture folder under
+    /// `$FLAUDE_JOBS_DIR` stands in for what `flaude-ctl spawn` and the wrapper write,
+    /// and every state change reaches the app through a real path — the tab through the
+    /// control socket, `done`/`failed` through the watched `status` file, `lost` through
+    /// the child-ended report (a released flock raises no file event).
+    fn execute_job_commands(self: &Rc<Self>, command: &Command) -> Result<(), String> {
+        match command {
+            Command::JobFake { id, state } => self.job_fake(*id, *state),
+            Command::ExpectJobState { tab, state } => {
+                self.expect_job_state(*tab, *state);
+                Ok(())
+            }
+            Command::ExpectJobFolder { id, present } => {
+                self.expect_job_folder(*id, *present);
+                Ok(())
+            }
+            _ => Err(unhandled(command, "execute_job_commands")),
+        }
+    }
+
+    fn job_fake(&self, id: u64, state: JobFakeState) -> Result<(), String> {
+        let root = jobs_root().map_err(|error| format!("job-fake: no jobs directory ({error})"))?;
+        let paths = JobPaths::new(&root, id);
+        ensure_fixture(&paths)?;
+        match state {
+            JobFakeState::Running => self.hold_job_lock(id, &paths),
+            JobFakeState::Done | JobFakeState::Failed => self.finish_job(id, &paths, state),
+            // Refused at parse time; the arm keeps the match total.
+            JobFakeState::Pending => {
+                return Err(format!("job-fake {id}: pending is only ever computed"));
+            }
+            JobFakeState::Lost => self.lose_job(id, &paths),
+        }?;
+        if self.job_tab(id).is_none() {
+            self.open_job_tab(id);
+        }
+        if state == JobFakeState::Lost
+            && let Some(tab) = self.job_tab(id)
+        {
+            self.controller.job_child_ended(tab);
+        }
+        Ok(())
+    }
+
+    fn expect_job_state(&self, tab: usize, state: JobFakeState) {
+        let found = self.controller.store.read(|store| {
+            store
+                .tabs()
+                .get(tab)
+                .and_then(|tab| tab.job_state.map(|state| state.name().to_string()))
+        });
+        match found {
+            Some(found) if found == state.name() => {}
+            Some(found) => self.fail(&format!(
+                "expect-job-state {tab}: is {found}, want {}",
+                state.name()
+            )),
+            None => self.fail(&format!(
+                "expect-job-state {tab}: the tab has no job state yet (want {})",
+                state.name()
+            )),
+        }
+    }
+
+    fn expect_job_folder(&self, id: u64, present: bool) {
+        let folder = jobs_root().ok().map(|root| JobPaths::new(&root, id).folder);
+        let exists = folder.is_some_and(|folder| folder.is_dir());
+        if exists == present {
+            return;
+        }
+        let found = if exists { "present" } else { "gone" };
+        let want = if present { "present" } else { "gone" };
+        self.fail(&format!("expect-job-folder {id}: is {found}, want {want}"));
+    }
+
+    /// The live tab that runs job `id`, if any.
+    fn job_tab(&self, id: u64) -> Option<crate::tabs::TabId> {
+        self.controller.store.read(|store| {
+            store
+                .tabs()
+                .iter()
+                .find(|tab| tab.job == Some(id))
+                .map(|tab| tab.id)
+        })
+    }
+
+    /// Take the job's flock and hold it (the fake wrapper). The lock file's creation is
+    /// the durable "ever taken" fact (SPEC §3.19.4c).
+    fn hold_job_lock(&self, id: u64, paths: &JobPaths) -> Result<(), String> {
+        if self.job_locks.borrow().contains_key(&id) {
+            return Err(format!("job-fake {id}: this driver already holds the lock"));
+        }
+        let taken =
+            JobLock::take(&paths.lock()).map_err(|error| format!("job-fake {id}: {error}"))?;
+        let Some(lock) = taken else {
+            return Err(format!("job-fake {id}: the lock is already held"));
+        };
+        self.job_locks.borrow_mut().insert(id, lock);
+        Ok(())
+    }
+
+    /// End the fixture the way a finished wrapper does: the lock goes (the process exited)
+    /// and `status` is written once through `flaude-ctl`'s own writer (SPEC §3.19.4b).
+    fn finish_job(&self, id: u64, paths: &JobPaths, state: JobFakeState) -> Result<(), String> {
+        self.job_locks.borrow_mut().remove(&id);
+        let status = match state {
+            JobFakeState::Done => Status::Done(0),
+            JobFakeState::Failed => Status::Failed(1),
+            JobFakeState::Pending | JobFakeState::Running | JobFakeState::Lost => {
+                return Err(format!("job-fake {id}: {state:?} is not a finished state"));
+            }
+        };
+        store::write_status(paths, status).map_err(|error| format!("job-fake {id}: {error}"))
+    }
+
+    /// Make the job read as lost (SPEC §3.19.4c): the wrapper is gone (the held flock, if
+    /// the driver held one, is released) and no `status` exists, but its `lock` file marks
+    /// the lock as once taken.
+    fn lose_job(&self, id: u64, paths: &JobPaths) -> Result<(), String> {
+        if self.job_locks.borrow_mut().remove(&id).is_none() {
+            let taken =
+                JobLock::take(&paths.lock()).map_err(|error| format!("job-fake {id}: {error}"))?;
+            drop(taken);
+        }
+        Ok(())
+    }
+
+    /// Open the worker tab for job `id` through the real `tab.new` request path: a socket
+    /// client call to this app's own control socket, exactly what `flaude-ctl spawn`
+    /// sends (SPEC §3.19.4a). The answer arrives between driver steps, so the script
+    /// waits before asserting on the tab.
+    fn open_job_tab(&self, id: u64) {
+        let socket = self
+            .controller
+            .ipc
+            .borrow()
+            .as_ref()
+            .map(|ipc| ipc.socket_path().to_path_buf());
+        let Some(socket) = socket else {
+            self.fail("job-fake: the control socket is not running");
+            return;
+        };
+        let parent = self
+            .controller
+            .store
+            .read(|store| store.tabs().first().map(|tab| tab.id.to_string()));
+        let Some(parent) = parent else {
+            self.fail("job-fake: no tab to nest the worker under");
+            return;
+        };
+        std::thread::spawn(move || {
+            let request = flaude_proto::Request::TabNew(flaude_proto::protocol::TabNewParams {
+                cwd: None,
+                title: Some(format!("worker {id}")),
+                parent_tab_id: Some(parent),
+                run: Some(format!("flaude-ctl run-job {id}")),
+            });
+            let opened = flaude_proto::Client::connect(&socket, std::time::Duration::from_secs(5))
+                .and_then(|mut client| client.call(request));
+            if let Err(error) = opened {
+                tracing::error!("job-fake: the tab.new request failed: {error}");
+            }
+        });
     }
 
     fn expect_pinned(&self, tab: usize, pinned: bool) {

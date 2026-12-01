@@ -12,6 +12,7 @@ use crate::theme::{self, Rgba};
 use crate::widgets::{
     HoverFill, IconButton, IconSpec, StatusKind, StatusView, animated, instant, reduce_motion,
 };
+use flaude_ctl::jobs::state::JobState;
 use flaude_proto::status::background_label;
 use flaude_proto::{AgentKind, AgentPhase, Awaiting, BackgroundTask};
 use objc2::rc::Retained;
@@ -171,12 +172,27 @@ pub fn status_kind(tab: &Tab) -> Option<StatusKind> {
     if tab.exited.is_some() {
         return Some(StatusKind::Error);
     }
+    if let Some(state) = tab.job_state {
+        return Some(job_status_kind(state));
+    }
     match tab.status {
         TabStatus::Idle => None,
         TabStatus::Working => Some(StatusKind::Working),
         TabStatus::NeedsInput => Some(StatusKind::Attention),
         TabStatus::Done => Some(StatusKind::Done),
         TabStatus::Bell => Some(StatusKind::Bell),
+    }
+}
+
+/// The worker-job mark of SPEC §3.19.6: the working ring while the job runs (or is about
+/// to: a pending job has a tab only because `spawn` is opening it), the finished mark when
+/// it is done, the failed badge when it failed or was lost. The mark mirrors the folder,
+/// so it stays after the user looks at the tab: the folder keeps saying `done`.
+fn job_status_kind(state: JobState) -> StatusKind {
+    match state {
+        JobState::Pending | JobState::Running => StatusKind::Working,
+        JobState::Done(_) => StatusKind::Done,
+        JobState::Failed(_) | JobState::Lost => StatusKind::Attention,
     }
 }
 

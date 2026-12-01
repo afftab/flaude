@@ -15,3 +15,9 @@ nested_unknown = 42
 
 [notifications]
 enabled = true
+
+[workers]
+opencode = "opencode run {prompt}"
+
+[jobs]
+max_running = 2

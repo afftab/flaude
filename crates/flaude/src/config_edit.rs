@@ -301,6 +301,43 @@ mod tests {
     }
 
     #[test]
+    fn the_worker_and_jobs_tables_survive_a_settings_write() {
+        // `[workers]` and `[jobs]` (SPEC §3.19) are flaude-ctl's tables; a Settings write
+        // must keep them byte for byte (SPEC §3.14.5: unknown keys are preserved).
+        let original = concat!(
+            "[workers]\n",
+            "opencode = \"opencode run {prompt}\" # the template stays\n",
+            "\n",
+            "[jobs]\n",
+            "max_running = 2\n",
+            "\n",
+            "[sidebar]\n",
+            "compact = false\n",
+        );
+        let edited = apply_edits_to_text(
+            original,
+            &[Edit {
+                table: "sidebar",
+                key: "compact",
+                value: Value::Bool(true),
+            }],
+        )
+        .unwrap();
+        for line in [
+            "[workers]",
+            "opencode = \"opencode run {prompt}\" # the template stays",
+            "[jobs]",
+            "max_running = 2",
+        ] {
+            assert!(
+                edited.lines().any(|l| l == line),
+                "line {line:?} missing in:\n{edited}"
+            );
+        }
+        assert!(edited.contains("compact = true"));
+    }
+
+    #[test]
     fn untouched_lines_stay_byte_identical() {
         let original = "[general]\ndefault_cwd = \"/tmp\" # note\n\n[sidebar]\ncompact=false\n";
         let edited = apply_edits_to_text(

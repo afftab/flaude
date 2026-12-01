@@ -27,6 +27,10 @@
 #                       (a SIGTERM/SIGHUP save must still write the pending change)
 #   # check-file: <path> after the app exits, fail unless <path> exists (created by the
 #                       script typing a shell command that writes it)
+#   # jobs-fixture: <dir>  copy scripts/ui-tests/<dir>'s job folders into the throwaway
+#                       jobs dir before the launch (the boot prune of SPEC §3.19.7); each
+#                       folder's `age-days` file says how old the job is, and its meta.json
+#                       may carry __START_MS__, replaced with the matching start time
 #   # env: <VAR>=<value>  one environment variable for the app launch (repeatable), e.g.
 #                       `SHELL=/usr/bin/false` for a shell that dies at once
 #   # cleanup: <command>  shell command run after the app exits (repeatable), for killing
@@ -69,6 +73,9 @@ remove_temp_dir() {
     rm -rf "$T"
 }
 mkdir -p "$T/state" "$T/run" "$T/home"
+# The jobs dir must be private (mode 700), like the real one: the app refuses a jobs
+# directory with loose permissions (SPEC §3.19.3).
+mkdir -m 700 "$T/jobs"
 LOG="$T/app.log"
 ERR="$T/app.err"
 RESULT="$T/result"
@@ -228,6 +235,35 @@ fi
 # editor, Finder window or sound on the user's machine, and no script has to remember
 # it. The record is what `expect-opened` asserts on (SPEC §11.4).
 export FLAUDE_DEBUG_NO_OPEN=1
+
+# `# jobs-fixture: <dir>` copies fixture job folders into the throwaway jobs dir before
+# the launch, so the boot prune (SPEC §3.19.7) sees them. Each copied folder may carry an
+# `age-days` file; it is replaced by a matching `start_ms` in meta.json, so a fixture
+# never grows stale on disk.
+JOBS_FIXTURES="$(grep '^# jobs-fixture:' "$SCRIPT" | sed 's/^# jobs-fixture:[[:space:]]*//')"
+while IFS= read -r fixture; do
+    [ -z "$fixture" ] && continue
+    case "$fixture" in
+        /*) ;;
+        *) fixture="$(dirname "$SCRIPT")/$fixture" ;;
+    esac
+    cp -R "$fixture"/ "$T/jobs/"
+    for meta in "$T/jobs"/*/meta.json; do
+        [ -f "$meta" ] || continue
+        age_file="$(dirname "$meta")/age-days"
+        [ -f "$age_file" ] || continue
+        age_days="$(cat "$age_file")"
+        rm -f "$age_file"
+        start_ms=$(( ($(date +%s) - age_days * 86400) * 1000 ))
+        sed -i '' "s/__START_MS__/${start_ms}/" "$meta"
+    done
+done <<JOBS_LINES
+$JOBS_FIXTURES
+JOBS_LINES
+
+# The app's jobs dir is always a throwaway one (SPEC §3.19.3): nothing a test writes ever
+# lands in the user's Application Support.
+export FLAUDE_JOBS_DIR="$T/jobs"
 
 # `# env: <VAR>=<value>` lines add environment variables for the launch.
 while IFS= read -r env_line; do

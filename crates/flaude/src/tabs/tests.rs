@@ -1,6 +1,7 @@
 //! Unit tests for the tab store and its change log.
 
 use super::*;
+use flaude_ctl::jobs::state::JobState;
 
 fn tab(name: &str) -> Tab {
     Tab::new(TabId::new(), PathBuf::from(format!("/work/{name}")))
@@ -621,6 +622,37 @@ fn rename_custom_wins_and_empty_clears() {
     assert_eq!(store.get(ids[0]).unwrap().title(), "my tab");
     store.rename(ids[0], "");
     assert_eq!(store.get(ids[0]).unwrap().title(), "vim");
+}
+
+#[test]
+fn the_job_state_is_recorded_with_a_status_change_and_reports_what_it_replaced() {
+    let (mut store, ids) = store_with(1);
+    // the first probe reports "nothing was there before" but still emits the change
+    let previous = store.set_job_state(ids[0], JobState::Running);
+    assert_eq!(previous, None);
+    assert_eq!(
+        store.get(ids[0]).unwrap().job_state,
+        Some(JobState::Running)
+    );
+    // the transition hands the caller the state it replaced (the notification decides on it)
+    let previous = store.set_job_state(ids[0], JobState::Done(0));
+    assert_eq!(previous, Some(JobState::Running));
+    // an unchanged state emits nothing
+    assert_eq!(store.set_job_state(ids[0], JobState::Done(0)), None);
+    let changes = store.take_changes();
+    assert_eq!(
+        changes,
+        vec![
+            StoreChange::Updated(ids[0], Fields::STATUS),
+            StoreChange::Updated(ids[0], Fields::STATUS),
+        ]
+    );
+}
+
+#[test]
+fn a_job_state_on_an_unknown_tab_is_dropped() {
+    let mut store = TabStore::new();
+    assert_eq!(store.set_job_state(TabId::new(), JobState::Lost), None);
 }
 
 #[test]

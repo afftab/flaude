@@ -7,6 +7,7 @@
 //! titles are cleaned on both the `tab.new` and `tab.rename` paths.
 
 use super::Controller;
+use super::jobs::job_id_from_run;
 use super::lifecycle::{MAX_TABS, TabSpec};
 use crate::ipc::{self, Ipc};
 use crate::tabs::TabId;
@@ -215,6 +216,7 @@ impl Controller {
             activate: true,
             parent,
             run: params.run.clone(),
+            job: job_id_from_run(params.run.as_deref()),
             pinned: false,
             pin_cwd: None,
             color: None,

@@ -32,6 +32,27 @@ fn exited_tab_shows_error_dot() {
     assert_eq!(status_kind(&tab), Some(StatusKind::Error));
 }
 
+#[test]
+fn a_worker_jobs_state_is_the_row_mark() {
+    // SPEC §3.19.6: running (and the about-to-run pending) the working ring, done the
+    // finished mark, failed and lost the failed badge. The mark mirrors the folder, so it
+    // stays whatever the tab's own status does.
+    let mut tab = Tab::new(TabId::new(), "/tmp".into());
+    tab.job_state = Some(JobState::Pending);
+    assert_eq!(status_kind(&tab), Some(StatusKind::Working));
+    tab.job_state = Some(JobState::Running);
+    assert_eq!(status_kind(&tab), Some(StatusKind::Working));
+    tab.job_state = Some(JobState::Done(0));
+    assert_eq!(status_kind(&tab), Some(StatusKind::Done));
+    tab.job_state = Some(JobState::Failed(3));
+    assert_eq!(status_kind(&tab), Some(StatusKind::Attention));
+    tab.job_state = Some(JobState::Lost);
+    assert_eq!(status_kind(&tab), Some(StatusKind::Attention));
+    // The job mark wins over the tab's own status.
+    tab.status = TabStatus::Done;
+    assert_eq!(status_kind(&tab), Some(StatusKind::Attention));
+}
+
 fn tab_with(
     kind: AgentKind,
     phase: AgentPhase,

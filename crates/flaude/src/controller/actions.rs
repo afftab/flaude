@@ -192,6 +192,8 @@ impl Controller {
         // state came from: no stale detection or Working row may outlive it (SPEC §3.10.1).
         self.detect_forget(t);
         self.reset_hook_state(t);
+        // A worker whose wrapper died with the process tree reads as lost (SPEC §3.19.4c).
+        self.job_child_ended(t);
         match self.settings().config.general.on_exit {
             OnExit::Banner => self.show_exit_banner(t, code, ctx.is_active),
             OnExit::Close => defer(move || with_controller(|c| c.close_tab_now(t))),
@@ -229,6 +231,9 @@ impl Controller {
         if let Some(tab) = ctx.tab {
             self.signal_command_finished(tab);
             self.detect_trigger(tab);
+            // The wrapper's command ended in its tab: one lock probe for `lost`
+            // (SPEC §3.19.4c, §3.19.6).
+            self.job_child_ended(tab);
         }
     }
 

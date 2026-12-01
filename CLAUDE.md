@@ -73,7 +73,12 @@ input handling, focus, the sidebar, or menus.
   `expect-focus terminal|field`, `expect-close <row>`, `expect-tabs <n>`,
   `set-agent-kind <tab> <kind>` (put a tab into `claude`, `codex`, `gemini`, `opencode`,
   `aider`, `amp`, `other` or `shell` without starting a real agent; §3.8.2),
-  `expect-agent-kind <tab> <kind>`, `expect-sidebar shown|hidden`,
+  `expect-agent-kind <tab> <kind>`,
+  `job-fake <id> running|done|failed|lost` (write a fixture job folder in
+  `FLAUDE_JOBS_DIR` and open its worker tab through the real `tab.new` request path;
+  `running` holds the job's flock until a later `job-fake` ends it; §3.19),
+  `expect-job-state <tab> <state>` (`pending|running|done|failed|lost`, §3.19.6),
+  `expect-job-folder <id> present|gone` (§3.19.7), `expect-sidebar shown|hidden`,
   `expect-window <title> shown|hidden`,
   `expect-key-window <title-or-id>`, `expect-main-window <title-or-id>`,
   `expect-enabled <id> true|false`, `expect-row-height <pt>` (the table's real height of row 0: the row height plus the 2 pt gap: 42 for a two-line row, 32 for a one-line row),
@@ -125,7 +130,10 @@ input handling, focus, the sidebar, or menus.
   app exits, repeatable, for killing fake-load processes; failure fails the run),
   `# expect-lines: <path>` (every non-empty line must survive in the temp config.toml),
   `# state-file: <path>` (seed the throwaway state dir with this state.json; restore
-  tests), `# lock-holder: on` (hold `instance.lock` while the app runs, so the app
+  tests), `# jobs-fixture: <dir>` (copy job folders from
+  `scripts/ui-tests/<dir>` into the throwaway `FLAUDE_JOBS_DIR` before the launch; each
+  folder's `age-days` file is replaced by a matching `start_ms` in its meta.json, so
+  prune fixtures never grow stale; §3.19.7), `# lock-holder: on` (hold `instance.lock` while the app runs, so the app
   boots as a guest, SPEC §3.17.4), `# expect-state-untouched: on` (fail when the app
   rewrites `state.json`), `# expect-state-tabs: <n>` (fail unless the throwaway
   `state.json` lists n tabs after the exit) and `# needs: active-window` (see below).
