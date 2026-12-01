@@ -1,0 +1,13 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Shell ▸ Rename Tab performs the menu item (same path as choosing it with the mouse).
+wait 1500
+menu-item "Shell" "Rename Tab"
+wait 400
+expect-focus field
+type renamed
+key return
+wait 300
+expect-title 0 renamed
+expect-focus terminal
+quit

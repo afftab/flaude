@@ -1,0 +1,17 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# A mode or theme choice applies at once from the file just written (SPEC §3.14.5): not
+# 300 ms later through the watcher's debounce, and not after re-applying the OLD mode
+# first (the segment used to call apply_appearance before the config was reloaded).
+wait 1500
+menu-item "Flaude" "Settings…"
+wait 500
+set-segment settings.mode 2
+wait 100
+expect-appearance dark
+expect-config appearance.mode dark
+select-popup settings.dark_theme "Catppuccin Frappe"
+wait 100
+expect-override-theme "theme = light:Catppuccin Latte,dark:Catppuccin Frappe"
+expect-theme-bg "#303446"
+quit

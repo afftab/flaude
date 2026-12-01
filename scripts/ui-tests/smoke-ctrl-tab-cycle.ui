@@ -1,0 +1,42 @@
+# tabs: 3
+# cfg: default_cwd = "/tmp"
+# ⌃Tab / ⌃⇧Tab move through the tab order and wrap around (SPEC §6.5). Debug tabs open
+# activated, so ⌘1 first makes the start deterministic; every rename targets whichever
+# tab is active afterwards, so a step that lands on the wrong tab shows up as a title on
+# the wrong row.
+wait 1500
+key cmd+1
+wait 300
+key ctrl+tab
+wait 300
+key cmd+shift+r
+wait 400
+type one
+key return
+wait 300
+expect-title 1 one
+key ctrl+tab
+wait 300
+key cmd+shift+r
+wait 400
+type two
+key return
+wait 300
+expect-title 2 two
+key ctrl+tab
+wait 300
+key cmd+shift+r
+wait 400
+type zero-wrapped
+key return
+wait 300
+expect-title 0 zero-wrapped
+key ctrl+shift+tab
+wait 300
+key cmd+shift+r
+wait 400
+type two-back
+key return
+wait 300
+expect-title 2 two-back
+quit

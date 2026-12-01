@@ -1,0 +1,14 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Hovering a row shows its close button (SPEC §3.4.4). The activate click gives the app
+# key status: cooperative activation denies background `activateIgnoringOtherApps`, and a
+# window that is not key delivers no mouse tracking at all.
+wait 1500
+activate
+wait 800
+expect-key-window main.window
+move 116 70
+wait 400
+expect-close 0
+quit

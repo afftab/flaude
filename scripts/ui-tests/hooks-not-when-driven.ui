@@ -1,0 +1,8 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# claude-config: on
+# A driven launch without the opt-in never installs, whatever the config says: no rig can
+# reach a real ~/.claude through this path.
+wait 1500
+expect-hooks missing
+quit

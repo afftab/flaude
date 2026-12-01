@@ -1,0 +1,17 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# The header's hue dot is re-placed when the window or the terminal column resizes (SPEC
+# §3.16.3c): it stays just left of the centred title, whatever the width.
+wait 1500
+expect-header-dot shown
+expect-header-dot-before-title
+resize-window 1400 720
+wait 400
+expect-header-dot-before-title
+resize-window 820 600
+wait 400
+expect-header-dot-before-title
+key cmd+b
+wait 800
+expect-header-dot-before-title
+quit

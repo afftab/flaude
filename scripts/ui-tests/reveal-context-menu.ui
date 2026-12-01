@@ -1,0 +1,10 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# env: FLAUDE_DEBUG_REVEAL_AFTER=1:0
+# The context menu's "Reveal in Finder" must only ask: the external-effect seam records
+# the request (expect-opened reveal ...), and Finder never opens during a test run. The
+# debug hook runs the same path the menu item takes once the menu opened on the row
+# (ctxReveal:), so the script does not need a real key window.
+wait 2000
+expect-opened reveal /tmp
+quit

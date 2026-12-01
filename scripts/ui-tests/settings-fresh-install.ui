@@ -1,0 +1,18 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# cfg-dir-missing: on
+# A fresh install has no ~/.config/flaude: the watcher can only watch the nearest existing
+# ancestor. The first Settings write creates the directory, and the change must still apply
+# at once (before the fix the file was never reloaded, because the write happened before the
+# watcher reached the new directory).
+wait 1500
+rename-tab 0 "alpha"
+wait 300
+expect-row-height 42
+menu-item "Flaude" "Settings…"
+wait 500
+set-switch settings.compact on
+wait 800
+expect-row-height 32
+expect-config sidebar.compact true
+quit

@@ -1,0 +1,26 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# The theme pop-ups are always visible and the override layer always pins light/dark
+# (SPEC §3.14.3/3.14.4). No custom_themes switch exists any more; the resolved pair is
+# written from the defaults as soon as the app starts.
+wait 1500
+# no configured names, no user theme -> rule 3: Latte / Mocha
+expect-override-theme "theme = light:Catppuccin Latte,dark:Catppuccin Mocha"
+menu-item "Flaude" "Settings…"
+wait 500
+# the pop-ups show the resolved pair and work without any custom-themes switch
+select-popup settings.light_theme "Catppuccin Latte"
+wait 700
+expect-config appearance.light_theme "Catppuccin Latte"
+expect-override-theme "theme = light:Catppuccin Latte,dark:Catppuccin Mocha"
+select-popup settings.dark_theme "Catppuccin Mocha"
+wait 700
+expect-config appearance.dark_theme "Catppuccin Mocha"
+# Dark mode resolves the dark theme (Mocha base #1e1e2e); Light resolves Latte (#eff1f5)
+set-segment settings.mode 2
+wait 2000
+expect-theme-bg "#1e1e2e"
+set-segment settings.mode 1
+wait 2000
+expect-theme-bg "#eff1f5"
+quit

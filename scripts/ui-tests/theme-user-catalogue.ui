@@ -1,0 +1,22 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# ghostty-cfg: theme = Sunset
+# ghostty-theme: Sunset
+# ghostty-theme: Harbour Lights
+# A theme only in the USER themes dir ($HOME/.config/ghostty/themes) is part of the
+# catalogue (Ghostty searches it before the bundled dir): named as the single Ghostty
+# theme it stays on the dark side (SPEC 3.14.3.3), the Settings pop-up offers it, and
+# choosing it writes an override Ghostty can actually load - the tokens then come from
+# the user file (background #102030).
+wait 1500
+expect-override-theme "theme = light:Catppuccin Latte,dark:Sunset"
+menu-item "Flaude" "Settings…"
+wait 500
+select-popup settings.light_theme "Harbour Lights"
+wait 700
+expect-config appearance.light_theme "Harbour Lights"
+expect-override-theme "theme = light:Harbour Lights,dark:Sunset"
+set-segment settings.mode 2
+wait 2000
+expect-theme-bg "#102030"
+quit

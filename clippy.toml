@@ -1,0 +1,5 @@
+# Thresholds for the code-quality gates (SPEC §11.4).
+cognitive-complexity-threshold = 12
+too-many-lines-threshold = 60
+excessive-nesting-threshold = 4
+too-many-arguments-threshold = 6

@@ -1,0 +1,26 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# cfg: confirm_close_busy = false  # the fake load must not block the final quit
+# A tab that allocates ~200 MB adds about 200 MB to its row and the Total
+# (SPEC §3.15.4c). The python sleeps so a sample can read its footprint; the shell's
+# baseline footprint sits around 5 MB.
+wait 1500
+menu-item "View" "Activity"
+wait 2500
+# the second tab's shell baseline before the allocation
+expect-samples 2 6
+expect-activity tab1.mem 1 200
+target-window "Activity"
+key escape
+wait 1000
+expect-window "Activity" hidden
+type "python3 -c \"x=bytearray(200*1024*1024); import time; time.sleep(60)\""
+key return
+wait 2500
+menu-item "View" "Activity"
+wait 3500
+expect-activity tab1.mem 200 700
+expect-activity total.mem 200 900
+expect-activity app.threads 1 200
+quit
+# cleanup: pkill -f "bytearray.200" || true

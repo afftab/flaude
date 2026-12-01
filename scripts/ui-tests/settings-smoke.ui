@@ -1,0 +1,7 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Smoke: the Settings window opens through the menu and the app still quits cleanly.
+wait 1500
+menu-item "Flaude" "Settings…"
+wait 600
+quit

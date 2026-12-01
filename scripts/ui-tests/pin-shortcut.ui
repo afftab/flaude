@@ -1,0 +1,17 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# ⌘⌥P pins the active tab and unpins it again (SPEC §3.17.3).
+wait 1500
+rename-tab 0 "alpha"
+rename-tab 1 "beta"
+key cmd+opt+p
+wait 500
+# pinning moves the active row into the pinned group, so it is row 0 afterwards
+expect-pinned 0 true
+expect-pinned 1 false
+expect-tab-order "beta" "alpha"
+key cmd+opt+p
+wait 500
+expect-pinned 1 false
+expect-tab-order "alpha" "beta"
+quit

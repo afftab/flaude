@@ -1,0 +1,22 @@
+# tabs: 1
+# SC-1 (sweep 2): a finished turn on the ACTIVE tab while Flaude is NOT frontmost must end
+# `Done` and post the Finished notification (SPEC §7.7.2: "while the app isn't frontmost OR
+# the tab is inactive"). The reducer was fed `tab_is_active` alone, so a `Stop` on the
+# active tab of a background app ended `Idle` and never notified. This script fails on
+# that code with "expect-notify 1: 0 notifications" (the launch is driven, so the app is
+# never frontmost, and the single tab is the active one).
+wait 1200
+agent-event PreToolUse
+wait 200
+expect-notify 0
+# the turn ends while the user is in another app: Working -> (1.5 s debounce) -> Done
+agent-event Stop
+wait 2300
+expect-notify 1
+# the same turn end again is not a new transition
+agent-event PreToolUse
+wait 200
+agent-event Stop
+wait 2300
+expect-notify 2
+quit

@@ -1,0 +1,19 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Starting a rename while the same tab's rename is still open (⌘⇧R twice) commits the text
+# typed so far to the tab before the new edit begins, so a cancel of the second edit keeps
+# it (SPEC §3.4.8). The context-menu path on another tab is the same code; it needs a key
+# window (`rename-while-renaming.ui`).
+wait 1500
+key cmd+shift+r
+wait 400
+expect-focus field
+type first
+key cmd+shift+r
+wait 400
+expect-focus field
+key escape
+wait 300
+expect-title 0 first
+expect-focus terminal
+quit

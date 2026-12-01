@@ -1,0 +1,20 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# Row order follows the sidebar and nested tabs indent like it does (SPEC §3.15.2).
+# `flaude-ctl tab new` typed into the second tab spawns a nested tab, inserted right
+# after its parent: sidebar order tab0, tab1, tab1's child.
+wait 1500
+type "flaude-ctl tab new"
+key return
+wait 1500
+menu-item "View" "Activity"
+wait 3000
+expect-window "Activity" shown
+# geometry: rows 20 pt apart on the 20 pt axis; the child is indented 18 pt; the
+# right-aligned columns keep their column edges
+expect-frame activity.tab.0.title 20 100 172 16
+expect-frame activity.tab.1.title 20 122 172 16
+expect-frame activity.tab.2.title 38 144 154 16
+expect-frame activity.tab.2.cpu 200 144 44 16
+expect-frame activity.total.title 20 174 120 16
+quit

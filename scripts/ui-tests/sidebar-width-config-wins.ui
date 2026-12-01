@@ -1,0 +1,8 @@
+# tabs: 1
+# cfg-file: sidebar-width-config.toml
+# state-file: sidebar-width-state.json
+# Editing `sidebar.width` after a width was saved makes the new setting win on relaunch:
+# the saved 280 was written while the setting was 232, the setting is now 300 (SPEC §3.3.1).
+wait 1200
+expect-width sidebar 300
+quit

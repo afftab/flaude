@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/ghostty-sys",
+  "crates/flaude",
+  "crates/flaude-proto",
+  "crates/flaude-ctl",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+
+[profile.release]
+lto = "thin"
+
+# Code-quality gates (SPEC §11.4). Enforced by `make check` with -D warnings.
+[workspace.lints.clippy]
+cognitive_complexity = "warn"
+too_many_lines = "warn"
+excessive_nesting = "warn"
+too_many_arguments = "warn"
+fn_params_excessive_bools = "warn"
+large_enum_variant = "warn"
+needless_collect = "warn"
+redundant_clone = "warn"
+inefficient_to_string = "warn"
+unnecessary_wraps = "warn"
+manual_let_else = "warn"

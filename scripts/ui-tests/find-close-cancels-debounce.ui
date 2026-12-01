@@ -1,0 +1,28 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# RS-4 (sweep 2): typing in the find pill arms a 150 ms debounced `search:<text>`; closing
+# the pill (Esc) within that window did not cancel it, so the late search started a hidden
+# search - no pill, no counts, nothing visible to end it with. find_close and search_ended
+# now bump the search generation, so a stale timer runs nothing. The debug counter
+# (`expect-find-searches`) watches the bindings themselves: this script fails on the old
+# code with "expect-find-searches 0: 1 searches ran". Esc must land within 150 ms of the
+# last keystroke, so it follows the typing immediately (the command gap is 60 ms).
+wait 1500
+key cmd+f
+wait 400
+expect-find shown
+expect-find-text ""
+type abc
+key escape
+wait 500
+expect-find hidden
+# the field keeps its text (the pill is just closed); nothing searched in secret
+expect-find-text abc
+expect-find-searches 0
+# reopening shows an empty pill and runs no stale search
+key cmd+f
+wait 400
+expect-find shown
+expect-find-text ""
+expect-find-searches 0
+quit

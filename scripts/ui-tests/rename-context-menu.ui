@@ -1,0 +1,20 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Right-click a row, then choose Rename with the keyboard (first menu item).
+wait 1500
+click-row 0
+wait 200
+rightclick 116 70
+wait 500
+key down
+wait 100
+key return
+wait 400
+expect-focus field
+type renamed
+key return
+wait 300
+expect-title 0 renamed
+expect-focus terminal
+quit

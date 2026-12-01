@@ -1,0 +1,23 @@
+# tabs: 1
+# cfg-file: theme-forced-light.toml
+# Forced Light must colour the app AND every surface light (SPEC 3.14.3), including the
+# first tab at boot and every new tab: surfaces are coloured through the same effective
+# choice as apply_appearance, never the raw system appearance. Then forced Dark flips
+# both tabs.
+wait 1500
+expect-appearance light
+expect-theme-bg "#eff1f5"
+expect-surface-scheme 0 light
+key cmd+t
+wait 800
+expect-tabs 2
+expect-surface-scheme 1 light
+menu-item "Flaude" "Settings…"
+wait 500
+set-segment settings.mode 2
+wait 2000
+expect-appearance dark
+expect-theme-bg "#1e1e2e"
+expect-surface-scheme 0 dark
+expect-surface-scheme 1 dark
+quit

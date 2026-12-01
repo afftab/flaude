@@ -1,0 +1,17 @@
+# tabs: 1
+# SPEC §7.3.2 / §7.7.2: a notification is posted when the app is not frontmost OR the tab
+# is inactive. This launch is driven, so the app is never active (FLAUDE_NO_ACTIVATE=1) and
+# the single tab is the active one: a hook event for it must still post a notification.
+wait 1200
+agent-event Notification
+wait 100
+expect-notify 1
+# The same phase again is not a transition: no second notification.
+agent-event Notification
+wait 100
+expect-notify 1
+# Back to Idle is not worth a notification either.
+agent-event SessionEnd
+wait 100
+expect-notify 1
+quit

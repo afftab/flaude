@@ -1,0 +1,18 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# state-file: pin-restore-state.json
+# An owner always restores its pinned tabs, in order, with their colours and titles, and the
+# saved active tab wins when it survived (SPEC §3.17.5).
+wait 1500
+expect-tabs 3
+expect-pinned 0 true
+expect-pinned 1 true
+expect-pinned 2 false
+expect-title 0 "api"
+expect-title 1 "docs"
+expect-title 2 "scratch"
+expect-tab-order "api" "docs" "scratch"
+expect-tab-color 0 3
+expect-tab-color 1 5
+expect-header-title "scratch"
+quit

@@ -1,0 +1,24 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# ⌘1/⌘2 select tabs; the rename target proves which one is active. The LAST tab is active at
+# launch, so ⌘1 comes first: selecting tab 0 is a real change, and only then does ⌘2 have to
+# move the selection back (a ⌘2 that did nothing would rename tab 0 and fail the check).
+wait 1500
+key cmd+1
+wait 300
+key cmd+shift+r
+wait 400
+type first
+key return
+wait 300
+expect-title 0 first
+key cmd+2
+wait 300
+key cmd+shift+r
+wait 400
+type second
+key return
+wait 300
+expect-title 1 second
+expect-title 0 first
+quit

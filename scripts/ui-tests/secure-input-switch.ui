@@ -1,0 +1,31 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# RA-3 / SR-1 (sweep 2): every tab's SECURE_INPUT request is remembered, and what applies is
+# re-derived on every switch (the ACTIVE tab's request only). libghostty reports
+# SECURE_INPUT only when its password flag changes, so the old switch-away pruned the
+# request and switching back left secure input OFF for a live password prompt. This script
+# fails on that code: "expect-secure-wanted 0: is false, want true" after the switch back.
+# The applied state stays off the whole run because the driver app is never frontmost
+# (FLAUDE_NO_ACTIVATE=1) - which is itself asserted below.
+wait 1500
+# the active tab and the background tab both ask; nothing may be applied (app inactive)
+secure-input 0 on
+secure-input 1 on
+expect-secure-input off
+expect-secure-wanted 0 on
+expect-secure-wanted 1 on
+# switch away from tab 0 and back: its request must survive untouched
+key ctrl+tab
+wait 400
+expect-secure-wanted 0 on
+expect-secure-wanted 1 on
+key ctrl+shift+tab
+wait 400
+expect-secure-wanted 0 on
+expect-secure-wanted 1 on
+# a withdrawal is the only way a request of a live tab goes away
+secure-input 0 off
+expect-secure-wanted 0 off
+expect-secure-wanted 1 on
+expect-secure-input off
+quit

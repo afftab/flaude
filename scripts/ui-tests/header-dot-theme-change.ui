@@ -1,0 +1,24 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# The header's hue dot follows the active tab's hue in the CURRENT theme: switching the theme
+# or toggling tab colors re-derives it; it never keeps the previous scheme's colour
+# (SPEC §3.16.3c).
+wait 1500
+expect-header-dot shown
+menu-item "Flaude" "Settings…"
+wait 500
+set-segment settings.mode 2
+wait 2000
+expect-theme-bg "#1e1e2e"
+expect-header-dot shown
+set-segment settings.mode 1
+wait 2000
+expect-theme-bg "#eff1f5"
+expect-header-dot shown
+set-switch settings.tab_colors off
+wait 700
+expect-header-dot hidden
+set-switch settings.tab_colors on
+wait 700
+expect-header-dot shown
+quit

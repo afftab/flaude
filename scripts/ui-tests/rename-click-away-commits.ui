@@ -1,0 +1,14 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Clicking elsewhere commits the edit (SPEC §3.4.8); the click lands in the terminal area.
+wait 1500
+key cmd+shift+r
+wait 400
+expect-focus field
+type renamed
+click 600 400
+wait 400
+expect-title 0 renamed
+expect-focus terminal
+quit

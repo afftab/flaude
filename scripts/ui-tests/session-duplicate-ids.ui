@@ -1,0 +1,10 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# state-file: duplicate-ids-state.json
+# A hand-edited or corrupt state.json that lists one id twice restores one tab, its first
+# entry (title "first", unpinned): the duplicate never replaces the first tab's surface.
+wait 1500
+expect-tabs 1
+expect-title 0 "first"
+expect-pinned 0 false
+quit

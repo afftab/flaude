@@ -1,0 +1,30 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Starting a rename from the context menu while another tab's title is still being edited:
+# the first edit is committed to its own tab, the second one proceeds on its own tab.
+wait 1500
+rename-tab 0 "alpha"
+rename-tab 1 "beta"
+# The last tab is active at launch: select tab 0 first, so the first edit is on tab 0 and the
+# context menu below opens on the OTHER row (tab 1).
+click-row 0
+wait 300
+key cmd+shift+r
+wait 400
+expect-focus field
+type first
+rightclick 116 110
+wait 500
+key down
+wait 100
+key return
+wait 400
+expect-focus field
+type second
+key return
+wait 400
+expect-title 0 first
+expect-title 1 second
+expect-focus terminal
+quit

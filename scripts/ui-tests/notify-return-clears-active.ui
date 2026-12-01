@@ -1,0 +1,14 @@
+# tabs: 1
+# needs: active-window
+# A notification posted for the ACTIVE tab while the app was in the background is cleared when
+# the user comes back (app active / window key): selecting the already-active tab emits no
+# `Activated`, so it used to stay in Notification Center (SPEC §7.7.2).
+wait 1200
+agent-event Notification
+wait 150
+expect-notify 1
+expect-notify-delivered 1
+activate
+wait 400
+expect-notify-delivered 0
+quit

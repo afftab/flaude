@@ -1,0 +1,25 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# ⌘B twice within the 200 ms animation: the first animation's completion must not move the
+# divider or hide the sidebar while the second one runs (SPEC §3.7.6).
+wait 1500
+expect-sidebar shown
+key cmd+b
+wait 80
+key cmd+b
+wait 700
+expect-sidebar shown
+# expanding, then collapsed again mid-expand: it ends collapsed
+key cmd+b
+wait 700
+expect-sidebar hidden
+key cmd+b
+wait 80
+key cmd+b
+wait 700
+expect-sidebar hidden
+# and a plain expand still restores it
+key cmd+b
+wait 700
+expect-sidebar shown
+quit

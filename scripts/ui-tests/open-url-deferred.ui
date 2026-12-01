@@ -1,0 +1,15 @@
+# tabs: 1
+# MF-1 / RS-1 (sweep 2): the confirm alert for a non-web link (a bare path, file://, ssh://
+# - every target except http/https/mailto) runs runModal, and a modal inside the libghostty
+# action callback can deadlock: the renderer mutex is held across link actions, and the
+# alert's resign-key re-enters libghostty's focus path. The whole open must wait for the
+# callback stack: each `open-url` command fails when its open starts inside the action
+# handler; the counter (`expect-open-url`) shows the queued opens running afterwards.
+# (Without the deferral this script fails: "the open ran inside the action handler".)
+wait 1200
+open-url file:///tmp/report.pdf
+open-url file:///tmp/other.pdf
+wait 400
+# both queued opens ran on the main queue, in order, once the stack unwound
+expect-open-url 2
+quit

@@ -1,0 +1,11 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# expect-state-tabs: 2
+# SIGTERM saves the session before the app exits (SPEC §8.1.1): the second tab opened less
+# than the 500 ms debounce before the signal, so only the signal save can have recorded it.
+wait 1500
+expect-tabs 1
+key cmd+t
+wait 100
+expect-tabs 2
+signal TERM

@@ -1,0 +1,14 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Double-click on a tab title starts inline rename (SPEC §3.4.8).
+wait 1500
+click-title 0 2
+wait 400
+expect-focus field
+type renamed
+key return
+wait 300
+expect-title 0 renamed
+expect-focus terminal
+quit

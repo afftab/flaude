@@ -1,0 +1,15 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# cfg-read-only: on
+# A Settings write that fails (config.toml in a read-only directory) must not leave the
+# switch flipped: the control goes back to the stored value and the notice pill says why
+# (SPEC §3.14.5). Before the fix the failure was only logged and the switch stayed on.
+wait 1500
+menu-item "Flaude" "Settings…"
+wait 500
+expect-switch settings.compact off
+set-switch settings.compact on
+wait 500
+expect-notice "Could not save the setting: could not write config.toml: Permission denied (os error 13)"
+expect-switch settings.compact off
+quit

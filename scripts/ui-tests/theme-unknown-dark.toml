@@ -1,0 +1,5 @@
+[general]
+default_cwd = "/tmp"
+
+[appearance]
+mode = "dark"

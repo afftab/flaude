@@ -1,0 +1,19 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# ghostty-cfg: theme = light:Catppuccin Mocha,dark:Catppuccin Mocha
+# The user's report: their Ghostty config uses the SAME theme on both sides, so Light and
+# Dark used to change only the chrome. The resolution (SPEC §3.14.3.3) must split it into
+# Latte/Mocha, and flipping the mode must visibly change the terminal background.
+wait 1500
+expect-override-theme "theme = light:Catppuccin Latte,dark:Catppuccin Mocha"
+menu-item "Flaude" "Settings…"
+wait 500
+set-segment settings.mode 1
+wait 2000
+expect-theme-bg "#eff1f5"
+set-segment settings.mode 2
+wait 2000
+expect-theme-bg "#1e1e2e"
+set-segment settings.mode 0
+wait 700
+quit

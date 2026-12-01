@@ -1,0 +1,12 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# ⌘B hides and shows the sidebar.
+wait 1500
+expect-sidebar shown
+key cmd+b
+wait 400
+expect-sidebar hidden
+key cmd+b
+wait 400
+expect-sidebar shown
+quit

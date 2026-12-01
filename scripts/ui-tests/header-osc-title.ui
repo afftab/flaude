@@ -1,0 +1,15 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# An OSC 0 title from the shell reaches the header row (SPEC §3.2.5, §3.8.1 step 3). The
+# title is set while a command runs (the zsh prompt resets the title to the cwd when it
+# returns), so the script asserts inside the command and then interrupts it.
+wait 1500
+expect-header-title "/tmp"
+type "printf '\\033]0;Hello from OSC\\007'; sleep 6"
+key return
+wait 900
+expect-header-title "Hello from OSC"
+key ctrl+c
+wait 400
+expect-header-title "/tmp"
+quit

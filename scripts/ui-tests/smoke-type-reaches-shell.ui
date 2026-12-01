@@ -1,0 +1,9 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# check-file: /tmp/flaude-uitest-typed.marker
+# Typed text reaches the shell: write a marker file through the terminal.
+wait 1500
+type "echo ok > /tmp/flaude-uitest-typed.marker"
+key return
+wait 800
+quit

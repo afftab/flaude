@@ -1,0 +1,28 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# The pinned-group divider follows the PIN change itself, not only a row move (SPEC
+# §3.17.2): pinning the first tab in place draws it, pinning the second in place removes it
+# (no unpinned group left) and unpinning that tab in place draws it again. None of these
+# emits a Moved.
+wait 1500
+rename-tab 0 "a"
+rename-tab 1 "b"
+expect-divider hidden
+key cmd+1
+wait 200
+key cmd+opt+p
+wait 400
+expect-pinned 0 true
+expect-divider shown
+key cmd+2
+wait 200
+key cmd+opt+p
+wait 400
+expect-pinned 1 true
+expect-divider hidden
+key cmd+opt+p
+wait 400
+expect-pinned 1 false
+expect-divider shown
+expect-tab-order "a" "b"
+quit

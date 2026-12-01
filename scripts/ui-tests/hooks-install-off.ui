@@ -1,0 +1,9 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# cfg: install_hooks = false
+# claude-config: on
+# env: FLAUDE_DEBUG_HOOKS_INSTALL=1
+# `general.install_hooks = false` leaves Claude Code's settings alone (SPEC §3.8.5).
+wait 1500
+expect-hooks missing
+quit

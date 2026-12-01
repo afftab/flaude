@@ -1,0 +1,18 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# The pin menu item names the active tab's state after a config reload too: applying
+# settings rebuilds the menu, which must be re-synced (SPEC §3.17.3, §3.14.5).
+wait 1500
+key cmd+opt+p
+wait 400
+expect-pinned 0 true
+menu-item "Flaude" "Settings…"
+wait 500
+set-switch settings.tab_colors off
+wait 800
+expect-config sidebar.tab_colors false
+# the rebuilt menu still offers "Unpin Tab" for the pinned active tab
+menu-item "Shell" "Unpin Tab"
+wait 400
+expect-pinned 0 false
+quit

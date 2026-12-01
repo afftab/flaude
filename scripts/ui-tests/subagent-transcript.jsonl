@@ -1,0 +1,5 @@
+{"type":"user","message":{"role":"user","content":"Scan the repo structure and report"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Listing the top-level files."},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls -la","description":"List files"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"README.md\nCargo.toml\nsrc"}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Read","input":{"file_path":"/repo/README.md"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","is_error":true,"content":"no such file"}]}}

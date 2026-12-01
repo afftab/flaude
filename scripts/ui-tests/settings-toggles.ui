@@ -1,0 +1,41 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# The trimmed window's switches (SPEC §3.14.2) write config.toml and change the
+# observable behaviour live (compact rows, subtitles).
+wait 1500
+# a title that differs from the folder keeps its second line (SPEC §3.4.1); a plain "/tmp"
+# shell in /tmp would already be one line
+rename-tab 0 "alpha"
+wait 300
+menu-item "Flaude" "Settings…"
+wait 500
+expect-row-height 42
+set-switch settings.compact on
+wait 700
+expect-config sidebar.compact true
+expect-row-height 32
+set-switch settings.compact off
+wait 700
+expect-config sidebar.compact false
+expect-row-height 42
+# hiding the path also collapses the row to one line
+set-switch settings.show_path off
+wait 700
+expect-config sidebar.show_cwd false
+expect-row-height 32
+set-switch settings.show_path on
+wait 700
+expect-config sidebar.show_cwd true
+set-switch settings.restore_tabs off
+wait 700
+expect-config general.restore_tabs false
+set-switch settings.confirm_close_busy off
+wait 700
+expect-config general.confirm_close_busy false
+set-switch settings.notifications_enabled off
+wait 700
+expect-config notifications.enabled false
+set-switch settings.notifications_enabled on
+wait 700
+expect-config notifications.enabled true
+quit

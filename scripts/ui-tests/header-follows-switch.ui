@@ -1,0 +1,20 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# The header row above the terminal pane shows the ACTIVE tab's title (SPEC §3.2.5): it
+# follows a rename (⌘⇧R) and a tab switch (⌘1/⌘2). Both tabs start as "tmp".
+wait 1500
+expect-header-title "/tmp"
+key cmd+shift+r
+wait 400
+expect-focus field
+type production
+key return
+wait 400
+expect-header-title production
+key cmd+1
+wait 400
+expect-header-title "/tmp"
+key cmd+2
+wait 400
+expect-header-title production
+quit

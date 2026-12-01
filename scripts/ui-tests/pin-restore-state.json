@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "window": {
+    "frame": null,
+    "sidebar_width": 232.0,
+    "sidebar_collapsed": false
+  },
+  "tabs": [
+    {
+      "id": "aaaaaaaa-1111-4111-8111-111111111111",
+      "custom_title": "api",
+      "cwd": "/tmp",
+      "pinned": true,
+      "pin_cwd": "/tmp",
+      "color": 3
+    },
+    {
+      "id": "bbbbbbbb-2222-4222-8222-222222222222",
+      "custom_title": "docs",
+      "cwd": "/tmp",
+      "pinned": true,
+      "pin_cwd": "/tmp",
+      "color": 5
+    },
+    {
+      "id": "cccccccc-3333-4333-8333-333333333333",
+      "custom_title": "scratch",
+      "cwd": "/tmp"
+    }
+  ],
+  "active_tab": "cccccccc-3333-4333-8333-333333333333"
+}

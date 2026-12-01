@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "window": {
+    "frame": null,
+    "sidebar_width": 232.0,
+    "sidebar_collapsed": false
+  },
+  "tabs": [
+    {
+      "id": "eeeeeeee-4444-4444-8444-444444444444",
+      "custom_title": "first",
+      "cwd": "/tmp",
+      "pinned": false,
+      "pin_cwd": null,
+      "color": null
+    },
+    {
+      "id": "eeeeeeee-4444-4444-8444-444444444444",
+      "custom_title": "duplicate",
+      "cwd": "/tmp",
+      "pinned": true,
+      "pin_cwd": "/tmp",
+      "color": 3
+    }
+  ],
+  "active_tab": "eeeeeeee-4444-4444-8444-444444444444"
+}

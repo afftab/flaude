@@ -1,0 +1,40 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Open/close paths and the sampling lifecycle (SPEC §3.15.4a/d): the debug sampler counter
+# is zero while closed, grows only while the panel shows, and stops after Esc closes it.
+# The shortcut opens while the main window is the app's key window; after the panel closes
+# an inactive app has no key window, so a second open uses the menu. The gear entry needs a
+# real key window (a click into the sidebar footer) and is the manual check in
+# docs/manual-tests/M10-activity.md.
+wait 1500
+expect-samples 0 0
+key cmd+opt+m
+wait 2500
+expect-window "Activity" shown
+expect-samples 1 6
+# Esc closes only the panel; three more seconds must not add samples
+target-window "Activity"
+key escape
+wait 3000
+expect-window "Activity" hidden
+# From here the panel is closed: NOTHING may sample, not even once more. A sampler that keeps
+# running (the stop-on-close logic removed) takes about three samples in these three seconds.
+wait 300
+mark-samples
+wait 3000
+expect-samples-since 0 0
+# reopen through the View menu (menu matching runs for real)
+menu-item "View" "Activity"
+wait 2000
+expect-window "Activity" shown
+expect-samples 2 15
+target-window "Activity"
+key escape
+wait 1500
+expect-window "Activity" hidden
+# the View menu opens it again (the Settings ▸ Activity button is gone with the trimmed
+# window of SPEC §3.14.2; ⌘⌥M, the View menu and the gear menu remain the entry points)
+menu-item "View" "Activity"
+wait 2000
+expect-window "Activity" shown
+quit

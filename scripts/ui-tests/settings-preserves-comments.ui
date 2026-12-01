@@ -1,0 +1,15 @@
+# tabs: 1
+# cfg-file: settings-comments.toml
+# expect-lines: settings-comments-keep.txt
+# Comments and unknown keys survive every write; untouched lines stay byte-identical
+# (SPEC §3.14.6e).
+wait 1500
+menu-item "Flaude" "Settings…"
+wait 500
+set-switch settings.compact on
+wait 700
+expect-config sidebar.compact true
+set-switch settings.confirm_close_busy on
+wait 700
+expect-config general.confirm_close_busy true
+quit

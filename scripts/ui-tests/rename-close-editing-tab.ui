@@ -1,0 +1,24 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# Closing the active tab while its title is being renamed, then opening a new tab: the new
+# row reuses the pooled cell, which must not still be in its rename state (editable title,
+# delegate, pressed background and no hover close button). The active tab at launch is the
+# last one (SPEC §3.4.4, §3.4.8, §11.2b).
+wait 1500
+rename-tab 0 "keeper"
+key cmd+shift+r
+wait 400
+expect-focus field
+expect-row-editable 1 true
+type scratch
+key cmd+w
+wait 500
+expect-tabs 1
+expect-title 0 keeper
+expect-focus terminal
+key cmd+t
+wait 500
+expect-tabs 2
+expect-row-editable 1 false
+expect-row-editable 0 false
+quit

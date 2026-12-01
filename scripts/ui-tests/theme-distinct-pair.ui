@@ -1,0 +1,27 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# ghostty-cfg: theme = light:Catppuccin Latte,dark:Catppuccin Mocha
+# A DISTINCT user pair passes through rule 2 untouched: the override pins the same pair,
+# and each mode resolves its own side. An explicit light_theme (rule 1) then wins for its
+# side only (Frappe on light, the user's Mocha stays dark).
+wait 1500
+expect-override-theme "theme = light:Catppuccin Latte,dark:Catppuccin Mocha"
+menu-item "Flaude" "Settings…"
+wait 500
+set-segment settings.mode 1
+wait 2000
+expect-theme-bg "#eff1f5"
+set-segment settings.mode 2
+wait 2000
+expect-theme-bg "#1e1e2e"
+select-popup settings.light_theme "Catppuccin Frappe"
+wait 700
+expect-config appearance.light_theme "Catppuccin Frappe"
+expect-override-theme "theme = light:Catppuccin Frappe,dark:Catppuccin Mocha"
+set-segment settings.mode 1
+wait 2000
+expect-theme-bg "#303446"
+set-segment settings.mode 2
+wait 2000
+expect-theme-bg "#1e1e2e"
+quit

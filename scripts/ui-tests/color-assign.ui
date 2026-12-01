@@ -1,0 +1,27 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# A new top-level tab takes the first palette slot no open tab uses, so five tabs get five
+# hues, and a spawned tab shares its parent's hue (SPEC §3.16.2).
+wait 1500
+expect-tab-color 0 0
+menu-item "Shell" "New Tab"
+wait 300
+menu-item "Shell" "New Tab"
+wait 300
+menu-item "Shell" "New Tab"
+wait 300
+menu-item "Shell" "New Tab"
+wait 400
+expect-tabs 5
+expect-tab-color 0 0
+expect-tab-color 1 1
+expect-tab-color 2 2
+expect-tab-color 3 3
+expect-tab-color 4 4
+# a spawned tab reads as the same project as its parent
+type "flaude-ctl tab new"
+key return
+wait 1500
+expect-tabs 6
+expect-tab-color 5 4
+quit

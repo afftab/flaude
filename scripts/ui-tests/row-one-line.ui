@@ -1,0 +1,14 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# A root row is one line unless its second line says something (SPEC §3.4.1): a plain shell
+# whose title is its own path takes 32 pt (30 + the 2 pt gap); a title that differs from the
+# folder shows the path and takes 42 pt, and the table follows a rename live.
+wait 1500
+expect-row-height 32
+rename-tab 0 "alpha"
+wait 400
+expect-row-height 42
+rename-tab 0 "/tmp"
+wait 400
+expect-row-height 32
+quit

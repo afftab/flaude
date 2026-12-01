@@ -1,0 +1,15 @@
+# tabs: 1
+# cfg-dir-missing: on
+# A fresh install has no config.toml: "Open config file" must create it from the commented
+# template first (SC-3), so LaunchServices has something to open. The driver reads the file
+# for expect-config-text, so here that both proves the creation and checks the content.
+wait 1500
+menu-item "Flaude" "Settings…"
+wait 500
+click-id settings.open_config
+wait 800
+# The seam recorded the ask; nothing really opened an editor on the user's desktop.
+expect-opened open config.toml
+expect-config-text "#[sidebar]"
+expect-config-text "#width = 232"
+quit

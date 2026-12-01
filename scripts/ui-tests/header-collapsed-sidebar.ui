@@ -1,0 +1,15 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# With the sidebar collapsed (⌘B) the header keeps the centred title, clear of the
+# traffic lights (SPEC §3.2.5).
+wait 1500
+expect-header-title "/tmp"
+key cmd+b
+wait 800
+expect-sidebar hidden
+expect-header-title "/tmp"
+key cmd+b
+wait 800
+expect-sidebar shown
+expect-header-title "/tmp"
+quit

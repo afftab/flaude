@@ -1,0 +1,21 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# home-file: proj/s1.jsonl subagent-session.jsonl
+# home-file: proj/s1/subagents/agent-a1.jsonl subagent-transcript.jsonl
+# A click on a sub-agent row opens its transcript beside the terminal (SPEC §3.18): the
+# hooks name the session's transcript, the agent's file sits in its `subagents/` folder, and
+# the panel shows the task, the tool calls and their results (a failed result included).
+wait 1500
+expect-viewer hidden
+subagent-start a1 Explore $HOME/proj/s1.jsonl
+wait 300
+open-subagent 0 0
+wait 600
+expect-viewer shown
+expect-viewer-text "Explore · running"
+expect-viewer-text "TASK"
+expect-viewer-text "Scan the repo structure and report"
+expect-viewer-text "▸ Bash"
+expect-viewer-text "README.md Cargo.toml src"
+expect-viewer-text "no such file"
+quit

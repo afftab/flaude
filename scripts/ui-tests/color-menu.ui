@@ -1,0 +1,29 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Context menu ▸ Color ▸ a swatch changes the row's hue and stores the choice; Automatic
+# returns to the assigned slot (SPEC §3.16.2).
+wait 1500
+expect-tab-color 0 0
+click-row 0
+wait 200
+rightclick 116 70
+wait 500
+# Color is the LAST entry of the menu (after Rename, Duplicate, Pin, Detach, Close, Close
+# Others, Copy Working Directory, Reveal in Finder): `up` from nothing highlighted wraps to
+# the last item, so the script does not depend on how many entries come before it. Open it
+# and pick the 7th swatch.
+key up
+key right
+wait 300
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key return
+wait 500
+expect-tab-color 0 6
+quit

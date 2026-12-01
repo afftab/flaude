@@ -1,0 +1,16 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Clicking a row selects the tab and focuses its terminal (SPEC §3.7.7): the next rename
+# must hit tab 1, proving the active tab changed.
+wait 1500
+click-row 1
+wait 400
+expect-focus terminal
+key cmd+shift+r
+wait 400
+type picked
+key return
+wait 300
+expect-title 1 picked
+quit

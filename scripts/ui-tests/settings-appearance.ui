@@ -1,0 +1,20 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Mode Dark/Light/System: NSApp.appearance follows (SPEC §3.14.6b).
+wait 1500
+menu-item "Flaude" "Settings…"
+wait 500
+expect-appearance system
+set-segment settings.mode 2
+wait 700
+expect-config appearance.mode dark
+expect-appearance dark
+set-segment settings.mode 1
+wait 700
+expect-config appearance.mode light
+expect-appearance light
+set-segment settings.mode 0
+wait 700
+expect-config appearance.mode system
+expect-appearance system
+quit

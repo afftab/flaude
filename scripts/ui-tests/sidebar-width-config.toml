@@ -1,0 +1,5 @@
+[general]
+default_cwd = "/tmp"
+
+[sidebar]
+width = 300

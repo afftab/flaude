@@ -1,0 +1,8 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# env: FLAUDE_DEBUG_HOOKS_INSTALL=1
+# A machine without a Claude Code config directory gets nothing created: Flaude installs
+# into Claude Code, it does not set Claude Code up (SPEC §3.8.5).
+wait 1500
+expect-hooks missing
+quit

@@ -1,0 +1,8 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# state-file: sidebar-width-state.json
+# The width the user dragged the sidebar to (280, saved while `sidebar.width` was 232) wins on
+# relaunch while the setting still has that value (SPEC §3.3.1).
+wait 1200
+expect-width sidebar 280
+quit

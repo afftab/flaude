@@ -1,0 +1,22 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Clearing the text and committing resets the custom title (SPEC §3.4.8).
+# Start from a renamed tab so the reset is visible.
+wait 1500
+key cmd+shift+r
+wait 400
+expect-focus field
+type custom-name
+key return
+wait 300
+expect-title 0 custom-name
+key cmd+shift+r
+wait 400
+expect-focus field
+key cmd+a
+key delete
+key return
+wait 300
+expect-title 0 /tmp
+expect-focus terminal
+quit

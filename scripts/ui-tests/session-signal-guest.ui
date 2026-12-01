@@ -1,0 +1,12 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# state-file: guest-state.json
+# lock-holder: on
+# expect-state-untouched: on
+# A guest never writes state.json, not even on SIGTERM (SPEC §3.17.4, §8.1.1).
+wait 1500
+expect-tabs 1
+key cmd+t
+wait 100
+expect-tabs 2
+signal TERM

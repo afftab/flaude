@@ -1,0 +1,16 @@
+# tabs: 1
+# cfg-file: settings-invalid.toml
+# An invalid config disables the controls and is never modified (SPEC §3.14.6f).
+wait 1500
+menu-item "Flaude" "Settings…"
+wait 500
+expect-enabled settings.compact false
+expect-enabled settings.mode false
+expect-enabled settings.notifications_enabled false
+# the Files buttons stay usable
+expect-enabled settings.open_config true
+# flipping through the action path writes nothing because the file is invalid
+set-switch settings.compact on
+wait 700
+expect-config-text "this is [ not toml"
+quit

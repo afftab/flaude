@@ -1,0 +1,16 @@
+# Flaude config with comments and unknown keys (SPEC §3.14.6e fixture).
+
+[general]
+restore_tabs = true # keep this comment
+on_exit = "banner"
+a_future_key = "unknown but preserved"
+
+[sidebar]
+width = 220
+show_cwd = true
+
+[future_section]
+nested_unknown = 42
+
+[notifications]
+enabled = true

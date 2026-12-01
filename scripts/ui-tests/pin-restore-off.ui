@@ -1,0 +1,15 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# cfg: restore_tabs = false
+# state-file: pin-restore-state.json
+# With `restore_tabs = false` only the pinned tabs come back; the saved active tab was
+# dropped, so the first restored tab is active (SPEC §3.17.5).
+wait 1500
+expect-tabs 2
+expect-pinned 0 true
+expect-pinned 1 true
+expect-title 0 "api"
+expect-title 1 "docs"
+expect-tab-order "api" "docs"
+expect-header-title "api"
+quit

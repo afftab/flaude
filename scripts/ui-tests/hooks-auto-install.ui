@@ -1,0 +1,11 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# claude-config: on
+# env: FLAUDE_DEBUG_HOOKS_INSTALL=1
+# With Claude Code present and the hooks missing, a launch installs them (SPEC §3.8.5): the
+# throwaway HOME's settings.json keeps its own keys and gains every hook. The launch is
+# driven, so it only does this because the test opts in (a rig must never touch a real
+# ~/.claude).
+wait 1500
+expect-hooks installed
+quit

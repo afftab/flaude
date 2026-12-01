@@ -1,0 +1,26 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# cfg: confirm_close_busy = false  # the fake load must not block the final quit
+# A `yes` in the second tab drives that tab's row high and lifts the Total; when the load
+# ends the row drops (SPEC §3.15.4b). The load runs in the shell's background and kills
+# itself after 6 s, because an inactive app has no key window to type into once the panel
+# closed. The cleanup directive kills any leftover load.
+wait 1500
+# the last tab is active at launch: start the fake load in it (background, self-killed)
+type "yes flaudefakeload > /dev/null & sleep 8; pkill -f flaudefakeload"
+key return
+wait 800
+menu-item "View" "Activity"
+wait 3000
+expect-samples 2 8
+# one full core in the busy tab's tree, the idle sibling and the app stay low
+expect-activity tab1.cpu 80 400
+expect-activity tab0.cpu 0 25
+expect-activity app.cpu 0 25
+expect-activity total.cpu 80 400
+# the load ends on its own; the panel keeps sampling and the row drops
+wait 6000
+expect-activity tab1.cpu 0 25
+expect-activity total.cpu 0 60
+quit
+# cleanup: pkill -f flaudefakeload || true

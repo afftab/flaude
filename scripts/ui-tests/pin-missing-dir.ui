@@ -1,0 +1,19 @@
+# tabs: 1
+# cfg: default_cwd = "/private/tmp"
+# state-file: pin-missing-dir-state.json
+# check-file: /tmp/flaude-pin-missing.marker
+# A pinned tab whose bookmark is unavailable (an unmounted volume, a renamed folder) starts
+# its fresh shell in the fallback directory, but keeps the saved pin_cwd: the next save must
+# not replace the bookmark with the fallback (SPEC §3.17.1, §3.17.5, §8.1.2). No `expect-*`
+# directive reads a bookmark, so the tab's shell inspects the rewritten state.json itself
+# ($FLAUDE_STATE_DIR is inherited from the app) and writes the marker `# check-file` wants.
+wait 1500
+expect-tabs 1
+expect-title 0 "gone"
+expect-pinned 0 true
+expect-cwd 0 "/private/tmp"
+type "rm -f /tmp/flaude-pin-missing.marker; F=$FLAUDE_STATE_DIR/state.json; grep -q /private/tmp $F && grep -q /Volumes/flaude-ui-test/not-mounted $F && touch /tmp/flaude-pin-missing.marker"
+key return
+wait 1500
+expect-cwd 0 "/private/tmp"
+quit

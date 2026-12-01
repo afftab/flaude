@@ -1,0 +1,10 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# needs: active-window
+# Clicking the sidebar `+` creates a tab (SPEC §3.7.5a).
+wait 1500
+expect-tabs 1
+click 206 22
+wait 800
+expect-tabs 2
+quit

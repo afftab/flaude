@@ -1,0 +1,12 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# cfg: on_exit = "restart"
+# env: SHELL=/usr/bin/false
+# A shell that dies at once (a bad $SHELL) with on_exit = "restart" is restarted a few
+# times and then left with the exit banner, instead of restarting in a tight loop for ever
+# (SPEC §3.5.3). The banner's ⏎ still restarts it by hand.
+wait 1500
+expect-banner "Process exited*"
+expect-tabs 1
+expect-header-title "tmp"
+quit

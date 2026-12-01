@@ -1,0 +1,29 @@
+# tabs: 1
+# cfg: confirm_close_busy = false
+# SC-9 (sweep 2): items that can do nothing were never disabled. The delegate now validates
+# through one pure decision (menu::menu_enabled over the controller's snapshot). This
+# script fails without the wiring: with no validateMenuItem:, every item reads as enabled
+# ("expect-menu-enabled ...: is true, want false").
+wait 1500
+# one tab: close/rename/pin/Find work, stepping and moving do not, Find Next has no search
+expect-menu-enabled "Shell" "Close Tab" true
+expect-menu-enabled "Shell" "Rename Tab" true
+expect-menu-enabled "Edit" "Find…" true
+expect-menu-enabled "Edit" "Find Next" false
+expect-menu-enabled "Window" "Next Tab" false
+expect-menu-enabled "Window" "Previous Tab" false
+expect-menu-enabled "Window" "Move Tab Up" false
+expect-menu-enabled "Window" "Move Tab Down" false
+# ⌘1 goes to tab 1, ⌘2 does not exist, ⌘9 goes to the last tab
+expect-menu-enabled "Window" "Tab 1" true
+expect-menu-enabled "Window" "Tab 2" false
+expect-menu-enabled "Window" "Last Tab" true
+# a second tab: everything gains its target (the new tab is the active one)
+key cmd+t
+wait 900
+expect-menu-enabled "Window" "Next Tab" true
+expect-menu-enabled "Window" "Previous Tab" true
+expect-menu-enabled "Window" "Move Tab Up" true
+expect-menu-enabled "Window" "Move Tab Down" false
+expect-menu-enabled "Window" "Tab 2" true
+quit

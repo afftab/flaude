@@ -1,0 +1,28 @@
+# tabs: 1
+# cfg-file: theme-unknown-dark.toml
+# ghostty-cfg: theme = Ghost Theme
+# An unknown theme name must not break the terminal (SPEC 3.14.3): the pair falls back to
+# the defaults, ONE notice names the problem once, and the app keeps running. Renaming the
+# theme in the Ghostty config repairs the resolution live (file watcher). The shell's
+# $HOME is the real login home (ghostty starts shells through login(1)), so the repair
+# derives the throwaway config path from $FLAUDE_CONFIG instead - it must never touch the
+# real Ghostty config.
+wait 1500
+expect-override-theme "theme = light:Catppuccin Latte,dark:Catppuccin Mocha"
+expect-notice "Ghostty theme: no theme named \"Ghost Theme\""
+expect-theme-bg "#1e1e2e"
+expect-tabs 1
+# Repair: the identical Latte pair (a value Ghostty itself accepts - it requires BOTH
+# sides in the pair form) resolves to Latte on BOTH sides via rule 3, so the override
+# line CHANGES and the running terminal switches to Latte's #eff1f5; the notice clears on
+# its own and the reload carries no theme problem.
+type "sed -i '' 's/theme = Ghost Theme/theme = light:Catppuccin Latte,dark:Catppuccin Latte/' $FLAUDE_CONFIG:h/home/.config/ghostty/config"
+key return
+wait 2500
+expect-override-theme "theme = light:Catppuccin Latte,dark:Catppuccin Latte"
+expect-theme-bg "#eff1f5"
+# The pill is transient with a fixed lifetime; the clean reload shows no new notice and
+# the boot notice hides itself after NOTICE_SECONDS.
+wait 3500
+expect-notice ""
+quit

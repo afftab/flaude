@@ -1,0 +1,30 @@
+# tabs: 8
+# Every known agent gets its own vector mark (SPEC §3.8.2). The driver sets each tab's kind
+# through the store, so no real agent is started and no key window is needed.
+rename-tab 0 claude
+rename-tab 1 codex
+rename-tab 2 gemini
+rename-tab 3 opencode
+rename-tab 4 aider
+rename-tab 5 amp
+rename-tab 6 other
+rename-tab 7 shell
+set-agent-kind 0 claude
+set-agent-kind 1 codex
+set-agent-kind 2 gemini
+set-agent-kind 3 opencode
+set-agent-kind 4 aider
+set-agent-kind 5 amp
+set-agent-kind 6 other
+set-agent-kind 7 shell
+expect-agent-kind 0 claude
+expect-agent-kind 1 codex
+expect-agent-kind 2 gemini
+expect-agent-kind 3 opencode
+expect-agent-kind 4 aider
+expect-agent-kind 5 amp
+expect-agent-kind 6 other
+expect-agent-kind 7 shell
+expect-title 0 claude
+expect-title 7 shell
+quit

@@ -1,0 +1,11 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# cfg: confirm_close_busy = false  # the script tests ⌘T, not the busy-close confirmation
+# ⌘T creates a tab; it becomes the active one.
+wait 1500
+expect-tabs 1
+key cmd+t
+wait 800
+expect-tabs 2
+expect-focus terminal
+quit

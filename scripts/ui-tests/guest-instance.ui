@@ -1,0 +1,12 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# state-file: guest-state.json
+# lock-holder: on
+# expect-state-untouched: on
+# Another instance holds instance.lock: this launch is a guest, opens one fresh tab,
+# restores nothing and never touches the owner's state.json (SPEC §3.17.4).
+wait 1500
+expect-tabs 1
+expect-title 0 "/tmp"
+expect-pinned 0 false
+quit

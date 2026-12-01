@@ -1,0 +1,22 @@
+# tabs: 3
+# cfg: default_cwd = "/tmp"
+# ⌘1…⌘9, ⌃Tab and the number hints follow the flattened visual order, pinned first
+# (SPEC §3.17.2): after pinning the last tab, ⌘2 selects the second *visual* tab.
+wait 1500
+rename-tab 0 "alpha"
+rename-tab 1 "beta"
+rename-tab 2 "gamma"
+menu-item "Shell" "Pin Tab"
+wait 500
+expect-tab-order "gamma" "alpha" "beta"
+key cmd+2
+wait 400
+expect-header-title "alpha"
+key cmd+1
+wait 400
+expect-header-title "gamma"
+# ⌃Tab wraps in the same order
+key ctrl+tab
+wait 400
+expect-header-title "alpha"
+quit

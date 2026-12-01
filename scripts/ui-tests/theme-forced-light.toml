@@ -1,0 +1,7 @@
+[general]
+default_cwd = "/tmp"
+
+[appearance]
+mode = "light"
+light_theme = "Catppuccin Latte"
+dark_theme = "Catppuccin Mocha"

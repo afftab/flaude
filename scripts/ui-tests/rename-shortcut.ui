@@ -1,0 +1,13 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# ⌘⇧R renames the active tab in place (SPEC §3.4.8).
+wait 1500
+key cmd+shift+r
+wait 400
+expect-focus field
+type renamed
+key return
+wait 300
+expect-title 0 renamed
+expect-focus terminal
+quit

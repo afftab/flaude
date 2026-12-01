@@ -1,0 +1,20 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# env: FLAUDE_DEBUG_FIND=needle
+# RS-3 (sweep 2): activate() synced the find pill (and the terminal metrics) BEFORE the
+# store selected the new tab, so the sync read the previous tab as active: the pill stayed
+# showing over the tab without the search, and stayed hidden after switching back to the
+# searching tab. The syncs now run after the select. Fails on the old order with
+# "expect-find: pill is shown, want Hidden" after the switch away.
+wait 2200
+# the boot search (started 1 s after launch) shows on the active tab
+expect-find shown
+# switch to the tab without a search: the pill hides
+key ctrl+tab
+wait 400
+expect-find hidden
+# ... and comes back when switching back to the searching tab
+key ctrl+shift+tab
+wait 400
+expect-find shown
+quit

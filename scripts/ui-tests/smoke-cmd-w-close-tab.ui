@@ -1,0 +1,11 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# cfg: confirm_close_busy = false
+# ⌘W closes the active tab without a confirmation dialog.
+wait 1500
+expect-tabs 2
+key cmd+w
+wait 500
+expect-tabs 1
+expect-focus terminal
+quit

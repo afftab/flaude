@@ -1,0 +1,22 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# cfg: confirm_close_busy = false
+# The Dock badge counts the tabs that need input (SPEC §7.7.4) and a posted notification stays
+# delivered until the user sees it (SPEC §7.7.2). Both used to follow STATUS changes and
+# `Activated` only, so closing a NeedsInput tab left the badge stuck and its notification in
+# Notification Center.
+wait 1200
+expect-badge 0
+# the launched app is never frontmost (FLAUDE_NO_ACTIVATE=1): the active tab's hook posts
+agent-event Notification
+wait 150
+expect-notify 1
+expect-notify-delivered 1
+expect-badge 1
+# ⌘W closes that tab: no badge, no delivered notification left
+key cmd+w
+wait 400
+expect-tabs 1
+expect-badge 0
+expect-notify-delivered 0
+quit

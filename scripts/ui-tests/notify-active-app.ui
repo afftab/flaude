@@ -1,0 +1,10 @@
+# tabs: 1
+# needs: active-window
+# The other half of the rule (SPEC §7.3.2, §7.7.2): with the app frontmost and the tab
+# active, the same hook event posts nothing — the user is already looking at the tab.
+activate
+wait 500
+agent-event Notification
+wait 150
+expect-notify 0
+quit

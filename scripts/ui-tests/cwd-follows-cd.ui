@@ -1,0 +1,16 @@
+# The tab's working directory follows the shell's `cd` (SPEC §3.4.2): the embedded
+# libghostty runtime never emits the `PWD` action, so the directory is read from the
+# tab's foreground process on the command-finished trigger.
+# cfg: default_cwd = "/tmp"
+# check-file: /tmp/flaude-cwd-ui.marker
+# cleanup: rm -rf /private/tmp/flaude-cwd-ui
+wait 1500
+type "mkdir -p /private/tmp/flaude-cwd-ui && cd /private/tmp/flaude-cwd-ui"
+key return
+wait 1200
+expect-cwd 0 "/private/tmp/flaude-cwd-ui"
+type "flaude-ctl tab list --json | grep -q '/private/tmp/flaude-cwd-ui' && touch /tmp/flaude-cwd-ui.marker"
+key return
+wait 1500
+expect-cwd 0 "/private/tmp/flaude-cwd-ui"
+quit

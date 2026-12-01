@@ -1,0 +1,13 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Esc cancels: the title keeps its old value (SPEC §3.4.8).
+wait 1500
+key cmd+shift+r
+wait 400
+expect-focus field
+type scratch
+key escape
+wait 300
+expect-title 0 /tmp
+expect-focus terminal
+quit

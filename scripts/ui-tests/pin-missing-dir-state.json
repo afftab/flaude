@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "window": {
+    "frame": null,
+    "sidebar_width": 232.0,
+    "sidebar_collapsed": false
+  },
+  "tabs": [
+    {
+      "id": "dddddddd-4444-4444-8444-444444444444",
+      "custom_title": "gone",
+      "cwd": "/Volumes/flaude-ui-test/not-mounted",
+      "pinned": true,
+      "pin_cwd": "/Volumes/flaude-ui-test/not-mounted"
+    }
+  ],
+  "active_tab": "dddddddd-4444-4444-8444-444444444444"
+}

@@ -1,0 +1,12 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# Claude has not named a transcript (no `transcript_path` in the hooks): the panel says what to
+# do instead of showing nothing (SPEC §3.18).
+wait 1500
+subagent-start a1 Plan
+wait 300
+open-subagent 0 0
+wait 400
+expect-viewer shown
+expect-viewer-text "has not said where"
+quit

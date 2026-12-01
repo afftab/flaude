@@ -1,0 +1,23 @@
+# tabs: 3
+# cfg: default_cwd = "/tmp"
+# The menu item pins the active tab: it moves to the top of the sidebar, above the divider,
+# and unpinning moves it back to the end of the rest (SPEC §3.17.2, §3.17.3).
+wait 1500
+rename-tab 0 "alpha"
+rename-tab 1 "beta"
+rename-tab 2 "gamma"
+expect-tab-order "alpha" "beta" "gamma"
+# the last tab is active at launch
+expect-header-title "gamma"
+menu-item "Shell" "Pin Tab"
+wait 500
+expect-pinned 0 true
+expect-pinned 1 false
+expect-tab-order "gamma" "alpha" "beta"
+expect-tabs 3
+# the menu item now names the other direction
+menu-item "Shell" "Unpin Tab"
+wait 500
+expect-pinned 2 false
+expect-tab-order "alpha" "beta" "gamma"
+quit

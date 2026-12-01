@@ -1,0 +1,18 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# `sidebar.tab_colors = false` removes the three accents live but keeps the stored colours
+# (SPEC §3.16.4). The accents themselves are checked on screenshots (the store is what the
+# script can read without a key window).
+wait 1500
+expect-tab-color 0 0
+menu-item "Flaude" "Settings…"
+wait 500
+set-switch settings.tab_colors off
+wait 800
+expect-config sidebar.tab_colors false
+expect-tab-color 0 0
+set-switch settings.tab_colors on
+wait 800
+expect-config sidebar.tab_colors true
+expect-tab-color 0 0
+quit

@@ -1,0 +1,58 @@
+# tabs: 2
+# cfg: default_cwd = "/tmp"
+# ghostty-cfg: theme = light:Catppuccin Mocha,dark:Catppuccin Mocha
+# 20 rapid Light/Dark/System toggles (SPEC 3.14.3, counting from the boot mode) must
+# leave a consistent final state on Dark: tokens, BOTH surfaces (the active tab and the
+# background one), the header title, the sidebar. The Settings window must recolour live
+# while open, stay dark after being closed and reopened, and the Activity panel must
+# recolour live while the mode flips under it (the checks here are state-based; the
+# pixels are checked in the screenshots).
+wait 1500
+menu-item "Flaude" "Settings…"
+key cmd+opt+m
+wait 800
+expect-window "Activity" shown
+set-segment settings.mode 1
+set-segment settings.mode 2
+set-segment settings.mode 0
+set-segment settings.mode 1
+set-segment settings.mode 2
+set-segment settings.mode 0
+set-segment settings.mode 1
+set-segment settings.mode 2
+set-segment settings.mode 0
+set-segment settings.mode 1
+set-segment settings.mode 2
+set-segment settings.mode 0
+set-segment settings.mode 1
+set-segment settings.mode 2
+set-segment settings.mode 0
+set-segment settings.mode 1
+set-segment settings.mode 2
+set-segment settings.mode 0
+set-segment settings.mode 1
+set-segment settings.mode 2
+wait 2500
+expect-config appearance.mode dark
+expect-appearance dark
+expect-theme-bg "#1e1e2e"
+expect-surface-scheme 0 dark
+expect-surface-scheme 1 dark
+expect-tabs 2
+expect-header-title "/tmp"
+expect-sidebar shown
+expect-window "Activity" shown
+target-window "Activity"
+key escape
+wait 400
+expect-window "Activity" hidden
+# (f) close and reopen Settings while Dark: it comes back dark (Esc closes the window)
+target-window Settings
+key escape
+wait 400
+expect-window Settings hidden
+menu-item "Flaude" "Settings…"
+wait 500
+expect-window Settings shown
+expect-theme-bg "#1e1e2e"
+quit

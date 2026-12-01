@@ -1,0 +1,26 @@
+[package]
+name = "flaude-ctl"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flaude_ctl"
+path = "src/lib.rs"
+
+[[bin]]
+name = "flaude-ctl"
+path = "src/main.rs"
+
+[dependencies]
+flaude-proto = { path = "../flaude-proto" }
+clap = { version = "4", features = ["derive", "env"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

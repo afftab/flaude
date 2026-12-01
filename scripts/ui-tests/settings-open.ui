@@ -1,0 +1,27 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# ⌘, opens Settings, a second ⌘, reuses the same window, Esc closes only the window
+# (SPEC §3.14.6a/g). Focus is makeKeyAndOrderFront; under FLAUDE_NO_ACTIVATE nothing can
+# become key/main, so reuse and close are what the driver observes. ⌘W-when-key (which must
+# close the window, not the tab) rides performKeyEquivalent on the key window and needs a
+# real key window; see docs/manual-tests/M10-settings.md.
+wait 1500
+expect-window "Settings" hidden
+key cmd+,
+wait 500
+expect-window "Settings" shown
+# geometry: 520 pt wide, labels on the 20 pt axis, mode segment right-aligned to 500
+expect-frame settings.window 0 0 520 728
+expect-frame settings.mode.label 20 76 200 16
+expect-frame settings.mode 248 72 252 24
+# second open: the same window is reused (no second one appears)
+key cmd+,
+wait 400
+expect-window "Settings" shown
+# events retargeted at the Settings window: Esc closes it, and only it
+target-window "Settings"
+key escape
+wait 400
+expect-window "Settings" hidden
+expect-tabs 1
+quit

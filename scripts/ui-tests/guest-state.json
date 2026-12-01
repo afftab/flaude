@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "window": {
+    "frame": null,
+    "sidebar_width": 232.0,
+    "sidebar_collapsed": false
+  },
+  "tabs": [
+    {
+      "id": "dddddddd-4444-4444-8444-444444444444",
+      "custom_title": "pinned-api",
+      "cwd": "/tmp",
+      "pinned": true,
+      "pin_cwd": "/tmp",
+      "color": 2
+    }
+  ],
+  "active_tab": "dddddddd-4444-4444-8444-444444444444"
+}
