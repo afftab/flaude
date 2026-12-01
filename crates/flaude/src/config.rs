@@ -239,7 +239,9 @@ pub const TEMPLATE: &str = r#"# Flaude settings.
 #[general]
 #restore_tabs = true
 # Add Flaude's hooks to Claude Code's settings.json when they are missing (a backup is
-# written first); this is what makes agent status and sub-agent rows work.
+# written first); this is what makes agent status and sub-agent rows work. It also adds
+# Flaude's delegation instructions to Claude Code's CLAUDE.md and, once, a [workers] line
+# for each coding-agent CLI found on PATH.
 #install_hooks = true
 #on_exit = "banner"            # banner | close | restart
 #close_last_tab = "new_tab"    # new_tab | close_window

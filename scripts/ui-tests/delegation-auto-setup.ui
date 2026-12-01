@@ -1,0 +1,13 @@
+# tabs: 1
+# cfg: default_cwd = "/tmp"
+# claude-config: on
+# env: FLAUDE_DEBUG_HOOKS_INSTALL=1
+# env: FLAUDE_DEBUG_WORKER_PATH=scripts/ui-tests/worker-bin
+# With Claude Code present, a launch adds the orchestrator instructions to its CLAUDE.md and
+# seeds [workers] once for the known CLIs found on the (fixture) PATH (SPEC §3.19.11). Only
+# the two fixture tools are found, and the template has the prompt placeholder.
+wait 1500
+expect-delegation installed
+expect-config-text "opencode = \"opencode run {prompt}\""
+expect-config-text "prime-agent = "
+quit

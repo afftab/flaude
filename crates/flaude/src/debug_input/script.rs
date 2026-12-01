@@ -153,6 +153,11 @@ pub enum Command {
     ExpectHooks {
         installed: bool,
     },
+    /// `expect-delegation installed|missing`: whether Claude Code's `CLAUDE.md` (under the
+    /// launch's HOME) holds the orchestrator instructions block (SPEC §3.19.11).
+    ExpectDelegation {
+        installed: bool,
+    },
     ExpectCwd {
         tab: usize,
         path: String,
@@ -1122,20 +1127,29 @@ fn expect_width_cmd(args: &[String], line: usize) -> Result<Command, ParseError>
     })
 }
 
+/// `installed` or `missing` for the `expect-hooks` family of commands.
+fn installed_or_missing(args: &[String], line: usize, name: &str) -> Result<bool, ParseError> {
+    single(args, line, &format!("{name} <installed|missing>"))?;
+    match args[0].as_str() {
+        "installed" => Ok(true),
+        "missing" => Ok(false),
+        other => Err(err(
+            line,
+            format!("{name}: installed or missing, not {other}"),
+        )),
+    }
+}
+
 /// `expect-hooks <installed|missing>`
 fn expect_hooks_cmd(args: &[String], line: usize) -> Result<Command, ParseError> {
-    single(args, line, "expect-hooks <installed|missing>")?;
-    let installed = match args[0].as_str() {
-        "installed" => true,
-        "missing" => false,
-        other => {
-            return Err(err(
-                line,
-                format!("expect-hooks: installed or missing, not {other}"),
-            ));
-        }
-    };
+    let installed = installed_or_missing(args, line, "expect-hooks")?;
     Ok(Command::ExpectHooks { installed })
+}
+
+/// `expect-delegation <installed|missing>`
+fn expect_delegation_cmd(args: &[String], line: usize) -> Result<Command, ParseError> {
+    let installed = installed_or_missing(args, line, "expect-delegation")?;
+    Ok(Command::ExpectDelegation { installed })
 }
 
 /// `expect-cwd <tab> <path>`: the tab's stored working directory.
@@ -1499,6 +1513,7 @@ const COMMANDS: &[(&str, Parser)] = &[
     ("expect-frame", expect_frame_cmd),
     ("expect-width", expect_width_cmd),
     ("expect-hooks", expect_hooks_cmd),
+    ("expect-delegation", expect_delegation_cmd),
     ("subagent-start", subagent_start_cmd),
     ("open-subagent", open_subagent_cmd),
     ("expect-viewer", expect_viewer_cmd),

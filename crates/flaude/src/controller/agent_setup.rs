@@ -10,6 +10,17 @@ use crate::controller::platform::shell_quote;
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn};
 use objc2_foundation::NSString;
 
+/// The directories searched for worker CLIs: `PATH`, or in a debug build the fixture
+/// directory named by `FLAUDE_DEBUG_WORKER_PATH` (a test must not depend on what the
+/// machine has installed).
+fn worker_search_path() -> std::ffi::OsString {
+    #[cfg(debug_assertions)]
+    if let Some(fixture) = std::env::var_os("FLAUDE_DEBUG_WORKER_PATH") {
+        return fixture;
+    }
+    std::env::var_os("PATH").unwrap_or_default()
+}
+
 /// The command list shown in the alert and copied by "Copy Commands".
 pub fn commands_text(ctl: &str) -> String {
     let ctl = shell_quote(ctl);
@@ -34,26 +45,61 @@ pub fn commands_text(ctl: &str) -> String {
 }
 
 impl Controller {
-    /// Add Claude Code's hooks when they are missing (SPEC §3.8.5): the owner instance only,
-    /// and only while `general.install_hooks` is on. A launch driven by the input driver skips
-    /// it unless a test opts in with `FLAUDE_DEBUG_HOOKS_INSTALL`, so a rig can never touch a
-    /// real `~/.claude`.
-    pub fn ensure_agent_hooks(&self) {
+    /// Whether this launch may touch Claude Code's and Flaude's real config files: the owner
+    /// instance only. A launch driven by the input driver is refused unless a test opts in
+    /// with `FLAUDE_DEBUG_HOOKS_INSTALL`, so a rig can never touch a real `~/.claude`.
+    fn may_set_up_agents(&self) -> bool {
         if !self.session.is_owner() {
-            return;
+            return false;
         }
         #[cfg(debug_assertions)]
         if crate::debug_input::is_driving()
             && std::env::var_os("FLAUDE_DEBUG_HOOKS_INSTALL").is_none()
         {
+            return false;
+        }
+        true
+    }
+
+    /// Add Claude Code's hooks when they are missing (SPEC §3.8.5), while
+    /// `general.install_hooks` is on. Worker delegation is set up in the same step.
+    pub fn ensure_agent_hooks(&self) {
+        if !self.may_set_up_agents() {
             return;
         }
-        let Some(path) = crate::agent_hooks::settings_path() else {
+        let enabled = self.settings().config.general.install_hooks;
+        if let Some(path) = crate::agent_hooks::settings_path() {
+            let check = crate::agent_hooks::ensure_installed(enabled, &path);
+            if let Some(text) = crate::agent_hooks::notice(&check) {
+                self.show_notice(&text);
+            }
+            self.ensure_delegation_instructions(enabled, &path);
+        }
+        self.ensure_worker_harnesses(enabled);
+    }
+
+    /// Keep the orchestrator instructions block in Claude Code's `CLAUDE.md`, beside its
+    /// `settings.json` (SPEC §3.19.11), so Claude delegates through `flaude-ctl spawn`.
+    fn ensure_delegation_instructions(&self, enabled: bool, settings: &std::path::Path) {
+        let Some(dir) = settings.parent().filter(|dir| dir.is_dir()) else {
             return;
         };
-        let enabled = self.settings().config.general.install_hooks;
-        let check = crate::agent_hooks::ensure_installed(enabled, &path);
-        if let Some(text) = crate::agent_hooks::notice(&check) {
+        if !enabled {
+            return;
+        }
+        let file = dir.join("CLAUDE.md");
+        if let Err(reason) = flaude_ctl::orchestration::install(&file) {
+            self.show_notice(&format!("Could not add delegation instructions: {reason}"));
+        }
+    }
+
+    /// Seed the `[workers]` table once (SPEC §3.19.11).
+    fn ensure_worker_harnesses(&self, enabled: bool) {
+        let config = crate::config::Config::path();
+        let state = crate::persist::state_dir();
+        let path = worker_search_path();
+        let seeded = crate::worker_seed::seed(enabled, &config, &state, &path);
+        if let Some(text) = crate::worker_seed::notice(&seeded) {
             self.show_notice(&text);
         }
     }

@@ -3,7 +3,9 @@
 # cfg: install_hooks = false
 # claude-config: on
 # env: FLAUDE_DEBUG_HOOKS_INSTALL=1
+# env: FLAUDE_DEBUG_WORKER_PATH=scripts/ui-tests/worker-bin
 # `general.install_hooks = false` leaves Claude Code's settings alone (SPEC §3.8.5).
 wait 1500
 expect-hooks missing
+expect-delegation missing
 quit

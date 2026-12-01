@@ -5,4 +5,5 @@
 # into Claude Code, it does not set Claude Code up (SPEC §3.8.5).
 wait 1500
 expect-hooks missing
+expect-delegation missing
 quit

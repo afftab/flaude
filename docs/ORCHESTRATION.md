@@ -1,6 +1,15 @@
 # Delegating to worker agents (docs for orchestrators)
 
-Paste the block below into the orchestrator's instruction file (`AGENTS.md`, `CLAUDE.md`,
+**Claude Code needs nothing from you.** While *Install agent hooks* is on (Settings, or
+`general.install_hooks`), Flaude keeps this block in `~/.claude/CLAUDE.md` between
+`<!-- flaude:orchestration:begin -->` and `<!-- flaude:orchestration:end -->` (edit outside
+the markers freely; delete the block and turn the switch off to stop it) and, on the first
+launch that finds `claude`, `codex`, `opencode`, `gemini` or `prime-agent` on your `PATH`,
+adds a `[workers]` line for each. It does this once, so lines you edit or delete stay that
+way. The seeded commands let a worker edit files in its directory but never skip a
+permission check.
+
+For any other orchestrator, paste the block below into its instruction file (`AGENTS.md`,
 Cursor rules, ...). Everything after it is for the human setting this up.
 
 ---

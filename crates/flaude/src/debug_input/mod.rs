@@ -42,6 +42,7 @@
 //! | `expect-sidebar shown\|hidden` | assert the sidebar's visibility |
 //! | `open-url <url>` | handle the real `Action::OpenUrl` (a cmd-click's path, §4.4); fails when the open starts inside the call, which is the deferral proof |
 //! | `mark-samples` / `expect-samples-since <min> <max>` | remember the Activity sampler count / assert how many samples ran since (SPEC §3.15.4d: none while the panel is closed) |
+//! | `expect-delegation <installed\|missing>` | assert whether Claude Code's `CLAUDE.md` under the launch's HOME holds Flaude's orchestrator instructions block (SPEC §3.19.11) |
 //! | `expect-hooks <installed\|missing>` | assert whether Claude Code's settings under the launch's HOME hold every Flaude hook (SPEC §3.8.5) |
 //! | `expect-width <identifier> <points>` | assert a view's width (e.g. `sidebar`, SPEC §3.3.1) |
 //! | `expect-open-url <count>` | assert how many link opens have started (the runner suppresses every launch: `FLAUDE_DEBUG_NO_OPEN=1` makes the open count itself instead of asking or opening) |
@@ -318,6 +319,7 @@ impl Driver {
             | Command::ExpectTabs(_) => self.execute_tab_expects(command),
             Command::ExpectHeaderTitle { .. }
             | Command::ExpectHooks { .. }
+            | Command::ExpectDelegation { .. }
             | Command::ExpectNotice { .. }
             | Command::ExpectFocus(_)
             | Command::ExpectVisible { .. }
@@ -448,6 +450,10 @@ impl Driver {
             Command::ExpectHeaderTitle { text } => self.expect_header_title(text),
             Command::ExpectHooks { installed } => {
                 self.expect_hooks(*installed);
+                Ok(())
+            }
+            Command::ExpectDelegation { installed } => {
+                self.expect_delegation(*installed);
                 Ok(())
             }
             Command::ExpectNotice { text } => self.expect_notice(text),
@@ -1950,6 +1956,24 @@ impl Driver {
         if found != installed {
             self.fail(&format!(
                 "expect-hooks: hooks installed is {found} ({path:?}), want {installed}"
+            ));
+        }
+    }
+
+    /// Assert whether Claude Code's `CLAUDE.md` under this launch's HOME holds the
+    /// orchestrator instructions block (SPEC §3.19.11).
+    fn expect_delegation(&self, installed: bool) {
+        let settings = crate::agent_hooks::settings_path();
+        let file = settings
+            .as_deref()
+            .and_then(|path| path.parent())
+            .map(|dir| dir.join("CLAUDE.md"));
+        let found = file
+            .as_deref()
+            .is_some_and(flaude_ctl::orchestration::is_installed);
+        if found != installed {
+            self.fail(&format!(
+                "expect-delegation: instructions installed is {found} ({file:?}), want {installed}"
             ));
         }
     }

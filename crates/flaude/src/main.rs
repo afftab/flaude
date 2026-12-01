@@ -32,6 +32,7 @@ mod title_log;
 mod watch;
 mod widgets;
 mod window;
+mod worker_seed;
 
 use objc2::MainThreadMarker;
 use objc2::runtime::ProtocolObject;
