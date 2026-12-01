@@ -5,7 +5,9 @@ use crate::theme;
 use objc2::Message;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_app_kit::{NSViewFrameDidChangeNotification, NSWindow, NSWindowButton};
+use objc2_app_kit::{
+    NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowStyleMask,
+};
 use objc2_foundation::{
     NSNotification, NSNotificationCenter, NSObjectProtocol, NSPoint, NSRect, NSSize,
 };
@@ -15,6 +17,9 @@ use std::ptr::NonNull;
 /// Re-apply the traffic-light layout. AppKit resets it on resize, so callers run this from
 /// the window delegate as well.
 pub fn layout(window: &NSWindow) {
+    if is_full_screen(window) {
+        return;
+    }
     // Moving a button posts a frame notification that would re-enter this function.
     if APPLYING.with(|flag| flag.replace(true)) {
         return;
@@ -43,11 +48,22 @@ fn settle(window: Retained<NSWindow>, attempts_left: u8) {
 
 /// One layout pass without the follow-up check.
 fn layout_once(window: &NSWindow) {
+    if is_full_screen(window) {
+        return;
+    }
     if APPLYING.with(|flag| flag.replace(true)) {
         return;
     }
     apply_layout(window);
     APPLYING.with(|flag| flag.set(false));
+}
+
+/// Whether the window is in, entering or leaving full screen. AppKit owns the title bar then;
+/// resizing its container from inside the transition sends AppKit into a recursive layout
+/// loop (`_syncToolbarPosition` <-> `_updateTitlebarContainerViewFrameIfNecessary`) that
+/// overflows the stack and kills the app.
+fn is_full_screen(window: &NSWindow) -> bool {
+    window.styleMask().contains(NSWindowStyleMask::FullScreen)
 }
 
 /// How many times `settle` retries before giving up.
@@ -140,9 +156,12 @@ pub fn keep_aligned(
         button.setPostsFrameChangedNotifications(true);
         let watched = window.clone();
         let handler = block2::RcBlock::new(move |_notification: NonNull<NSNotification>| {
-            if !is_aligned(&watched) {
-                layout(&watched);
+            if is_aligned(&watched) {
+                return;
             }
+            // Never lay out from inside AppKit's own title bar pass: that re-enters it.
+            let window = watched.clone();
+            crate::controller::defer(move || layout(&window));
         });
         // SAFETY: the block only touches the window it retains.
         let token = unsafe {
