@@ -1,12 +1,56 @@
-# Flaude
+<h1 align="center">Flaude</h1>
 
-A native macOS terminal for running CLI agents. One window, a vertical tabs sidebar, and one
-[Ghostty](https://ghostty.org) terminal per tab — each tab is an independent PTY running your
-login shell, so `claude`, `codex`, `vim`, or anything else just works. The sidebar can show what
-each agent is doing (working / needs input / done) without touching your agent configs unless you
-ask it to.
+<p align="center">
+  <b>A native macOS terminal built for running CLI agents.</b><br>
+  Vertical tabs, a real <a href="https://ghostty.org">Ghostty</a> terminal in every tab, and a sidebar that shows what each agent is doing.
+</p>
 
-## Features
+<p align="center">
+  macOS 13+ · Apple Silicon · Rust + AppKit · MIT
+</p>
+
+---
+
+Run `claude`, `codex`, `gemini`, `opencode`, `aider`, `amp`, `vim` or plain `zsh`: every tab is an
+independent PTY with your login shell. Flaude recognises the agent on its own, and with opt-in hooks
+it shows **working**, **needs input** or **done** at a glance, so you can leave five agents running
+and still know which one wants you.
+
+## Highlights
+
+| | |
+|---|---|
+| **Native, not Electron** | AppKit window and sidebar in Rust (`objc2`); rendering is libghostty on Metal. Idle CPU is 0%, cold launch to a shell is about 260 ms. |
+| **Agent-aware tabs** | Each agent gets its own mark and title with zero setup. Hooks add a status dot, a live subtitle and Dock-badge and notification alerts. |
+| **Sub-agents as nested rows** | Claude Code and Codex sub-agents appear under their tab while they run. Click one to read its transcript live beside the terminal. |
+| **Delegate to other agents** | `flaude-ctl spawn opencode "fix the test"` hands a task to another agent CLI and shows it as a nested tab. Up to 5 workers, no protocol or MCP server. |
+| **Your Ghostty config** | Fonts, themes, cursor and scrollback come from the Ghostty config you already have. |
+| **Calm by design** | Pinned tabs, eight muted tab colours, session restore, one window, no git features, no telemetry. |
+
+## Quick start
+
+```sh
+# once: Xcode, the Metal toolchain, Zig 0.16 and Rust 1.95+ (see Requirements below)
+make ghostty      # build the pinned libghostty (cached)
+make run          # build target/Flaude.app and open it
+```
+
+Then press `⌘T` for a tab and start your agent. Agent status needs one opt-in step:
+Settings (`⌘,`) ▸ **Install agent hooks**, or run `flaude-ctl doctor` to see what is connected.
+Hooks are backed up before they are touched and can be removed exactly (see Uninstall).
+
+## Documentation
+
+| Read | For |
+|---|---|
+| [`SPEC.md`](SPEC.md) | The source of truth: behaviour, visuals, milestones |
+| [`CLAUDE.md`](CLAUDE.md) | Working rules, quality gates and the UI-test driver |
+| [`docs/ORCHESTRATION.md`](docs/ORCHESTRATION.md) | One orchestrator agent delegating to worker agents |
+| [`docs/BACKLOG.md`](docs/BACKLOG.md) | What is open, parked and left on purpose |
+| [`docs/perf.md`](docs/perf.md) | Launch, tab-switch and idle measurements |
+| [`docs/manual-tests/`](docs/manual-tests) | Owner checklists per milestone and per release |
+
+## Every feature, in detail
 
 - Native AppKit window and sidebar (Rust via `objc2`); terminal rendering is libghostty (Metal).
 - Tabs: independent PTY + login shell per tab, drag to reorder, rename, move, close with
@@ -488,7 +532,7 @@ The human test procedure is in `docs/manual-tests/milestones.md`.
 - `crates/flaude-proto` — the control-socket protocol: request/response types, the server, and
   the agent status state machine, shared by the app and the CLI.
 - `crates/flaude-ctl` — the CLI used by hooks (`flaude-ctl hook …`) and for scripting
-  (`tab new/list/focus/rename`, `ping`, `install-hooks`).
+  (`tab new/list/focus/rename`, `ping`, `install-hooks`, `doctor`) and for worker jobs (`spawn`, `wait`, `jobs`, `kill`).
 
 The app talks to libghostty through a safe wrapper (`crates/flaude/src/ghostty/`): it initialises
 the library with a layered config, creates one surface per tab embedded in the terminal view,
