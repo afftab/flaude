@@ -9,7 +9,7 @@ Work still to do, most urgent first. Each item says how it was found.
 1. **Record what Claude Code reports on Esc / cancelled tools.** The docs say `Stop` does not run after a user
    interrupt and that cancelling a running tool does not fire `PostToolUseFailure` either, so which events (if
    any) reach the reducer on Esc is unconfirmed; the tab could stay Working until the next prompt.
-   `docs/manual-tests/M8-title-and-background.md` §4 asks for the observed hook sequence; correct the reducer
+   `docs/manual-tests/milestones.md` §4 asks for the observed hook sequence; correct the reducer
    from facts (SPEC 3.12.4). Found from the hooks documentation while writing that manual-test checklist.
 2. **Calibrate `sidebar.title_status`** (SPEC 3.13) with a real capture made with `FLAUDE_LOG_TITLES`, then
    decide whether the default can become true. Found when the field was written: it ships conservative because
@@ -18,7 +18,7 @@ Work still to do, most urgent first. Each item says how it was found.
    Found against the payload documentation while wiring the agent kinds.
 4. **Real mouse interaction is unverified for the context menu and drag.** Detach from Parent, drag among
    siblings and click-to-select were verified through the same code paths (debug hooks and unit tests);
-   synthetic mouse events do not reach AppKit here. `docs/manual-tests/M9-spawned-tabs.md` covers them for a
+   synthetic mouse events do not reach AppKit here. `docs/manual-tests/milestones.md` covers them for a
    human. Found while verifying those features through the debug hooks.
 5. **Worker jobs: prune keeps `lost` jobs.** Only `done`/`failed` folders older than 7 days are deleted at
    launch (SPEC 3.19.7 names running/pending as never-deleted; lost was left in place conservatively).
@@ -75,11 +75,11 @@ Driver and macOS limitations. They bound what driver scripts can do; none is a F
   background-spawned app once the session locks (this machine locks immediately on idle), synthetic activation
   clicks need Accessibility permission, and a window that is not key delivers no mouse-tracking events — so
   `smoke-hover-close-button.ui` SKIPs (exit 77) instead of running, and hover is verified by a human in
-  `docs/manual-tests/M10-settings.md` §5. The in-app fix (the main window now accepts mouse-moved events;
+  `docs/manual-tests/milestones.md` §5. The in-app fix (the main window now accepts mouse-moved events;
   SPEC 3.7.7) landed in task 12; found while fixing the "never-runnable" hover script (2026-11-24).
 - **A theme FILE edit (the theme file itself, not a config file) does not trigger a reload**: the watcher
   watches Ghostty config files only, and Ghostty does not watch theme files either. Touch/edit the config to
-  re-resolve. Documented in docs/manual-tests/M11.md (2026-11-24).
+  re-resolve. Documented in docs/manual-tests/milestones.md (2026-11-24).
 - **Screencapture of the terminal area renders blank** in `screencapture -l` captures (Metal layer; the task-12
   capture rig in scratchpad/task12/), so judge terminal content by driver checks, not these PNGs.
 - **The leak check's hook phase needs the app's control socket**: the script re-checks it at run time and skips

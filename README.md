@@ -379,7 +379,7 @@ To check the rule against your Claude Code version, launch Flaude with
 `FLAUDE_LOG_TITLES=~/flaude-titles.log`: every raw title report is appended as
 `timestamp<TAB>tab_id<TAB>escaped title`, in release builds too. Nothing else is logged, and
 nothing at all unless the variable is set. The procedure is in
-`docs/manual-tests/M8-title-and-background.md`.
+`docs/manual-tests/milestones.md`.
 
 ## Tabs that agents open themselves
 
@@ -419,7 +419,7 @@ children. The tab context menu gains **Detach from Parent**, which promotes a sp
 top level right after its former parent. Nesting survives quit and relaunch (a tab is restored
 nested only when its parent is restored too).
 
-The human test procedure is in `docs/manual-tests/M9-spawned-tabs.md`.
+The human test procedure is in `docs/manual-tests/milestones.md`.
 
 ## Delegating to other agents
 
@@ -440,7 +440,7 @@ The worker's answer lands in `result.md` inside the job folder (private, under
 once and a `spawn` over the limit prints `busy` — the orchestrator calls `wait` and retries.
 The text to paste into your orchestrator's instruction file, the `[workers]` config table,
 and everything else about the flow: `docs/ORCHESTRATION.md`. The human test procedure is in
-`docs/manual-tests/M15-worker-jobs.md`.
+`docs/manual-tests/milestones.md`.
 
 ## Pinned tabs, tab colours, one session per state directory
 
@@ -477,7 +477,7 @@ cannot be overwritten by a parallel window of them. The lock is held only for th
 process lifetime, so it frees on quit, crash or `kill -9` with no stale-lock handling.
 (Settings and `flaude-ctl` never touch the lock.)
 
-The human test procedure is in `docs/manual-tests/M12.md`.
+The human test procedure is in `docs/manual-tests/milestones.md`.
 
 ## Architecture
 

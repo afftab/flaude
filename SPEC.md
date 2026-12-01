@@ -4,7 +4,6 @@ A native macOS terminal for running CLI coding agents. A tabs sidebar on the lef
 independent Ghostty terminal session. Written in Rust, embedding libghostty.
 
 Version: v1 (cleaned 2026-11-26) · Platform: macOS 13+ (arm64 first) · Source of truth for behaviour.
-The full requirement-by-requirement audit is in [`docs/SPEC-AUDIT.md`](docs/SPEC-AUDIT.md).
 
 **How to read this document.** Section and paragraph numbers (`§3.9.5`, `3.14.3`, `7.1.3e`) are
 stable API: code, tests, docs and agent briefs cite them. Numbers are never renumbered or reused;
@@ -20,19 +19,19 @@ test contract. Where tests live: unit tests in the crate that implements the fea
 |---|---|---|
 | M0 — Ghostty builds and links | Done (verified) | `make info` prints `1.3.2-dev`; `scripts/build-ghostty.sh` |
 | M1 — One window, one terminal | Done (manual checks owed) | owner's daily use; parity with Ghostty.app is human-judged (no file) |
-| M2 — Tabs and sidebar | Done (manual checks owed) | `smoke-*.ui`, `rename*.ui`; five live sessions, bell, MRU and drag reorder are human-judged (no checklist file); hover: `docs/manual-tests/M10-rename.md` §5 |
-| M3 — Input completeness | Done (manual checks owed) | `docs/manual-tests/M3.md` |
-| M4 — Persistence, config, polish | Done (manual checks owed) | `cwd-follows-cd.ui`, `pin-restore.ui`, `settings-invalid-config.ui`; `docs/manual-tests/M4.md` |
-| M5 — Agent status (hooks) | Done (manual checks owed) | `crates/flaude-ctl/tests/cli.rs`, `crates/flaude-proto/tests/roundtrip.rs`; `docs/manual-tests/M5.md` |
-| M6 — Sub-agents in the sidebar | Done (manual checks owed) | `status.rs` reducer tests; `docs/manual-tests/M6-subagents.md` |
-| M7 — Auto-detected agents | Done (manual checks owed) | `classify.rs` tests; `docs/manual-tests/M7-detect.md` |
-| M8 — Real titles and background status | Done (manual checks owed) | `cli.rs` statusline tests, reducer tests; `docs/manual-tests/M8-title-and-background.md` |
-| M9 — Tabs that agents open themselves | Done (manual checks owed) | `layout.rs` / `tabs.rs` tests, `pin-restore.ui`; `docs/manual-tests/M9-spawned-tabs.md` |
-| M10 — Rename, Settings window, Activity panel | Done (manual checks owed) | `rename*.ui`, `settings*.ui`, `activity*.ui`; `docs/manual-tests/M10-rename.md`, `M10-settings.md`, `M10-activity.md` |
-| M11 — Trimmed Settings, theme switch, header title | Done (manual checks owed) | `theme*.ui`, `header*.ui`; `docs/manual-tests/M11.md` |
-| M12 — Tab colours, pinned tabs, owner-only session | Done (manual checks owed) | `color*.ui`, `pin*.ui`, `guest-instance.ui`; `docs/manual-tests/M12.md` |
-| M13 — Live sessions that survive a restart | Dropped (2026-11-26) | stale detached sessions would pile up; design kept as a record: `docs/design/live-sessions.md` |
-| M15 — Worker jobs | Done (manual checks owed) | `crates/flaude-ctl/tests/jobs.rs`, `orchestration.rs`; `worker-job-*.ui`; `docs/ORCHESTRATION.md`; `docs/manual-tests/M15-worker-jobs.md` |
+| M2 — Tabs and sidebar | Done (manual checks owed) | `smoke-*.ui`, `rename*.ui`; five live sessions, bell, MRU and drag reorder are human-judged (no checklist file); hover: `docs/manual-tests/milestones.md` §5 |
+| M3 — Input completeness | Done (manual checks owed) | `docs/manual-tests/milestones.md` |
+| M4 — Persistence, config, polish | Done (manual checks owed) | `cwd-follows-cd.ui`, `pin-restore.ui`, `settings-invalid-config.ui`; `docs/manual-tests/milestones.md` |
+| M5 — Agent status (hooks) | Done (manual checks owed) | `crates/flaude-ctl/tests/cli.rs`, `crates/flaude-proto/tests/roundtrip.rs`; `docs/manual-tests/milestones.md` |
+| M6 — Sub-agents in the sidebar | Done (manual checks owed) | `status.rs` reducer tests; `docs/manual-tests/milestones.md` |
+| M7 — Auto-detected agents | Done (manual checks owed) | `classify.rs` tests; `docs/manual-tests/milestones.md` |
+| M8 — Real titles and background status | Done (manual checks owed) | `cli.rs` statusline tests, reducer tests; `docs/manual-tests/milestones.md` |
+| M9 — Tabs that agents open themselves | Done (manual checks owed) | `layout.rs` / `tabs.rs` tests, `pin-restore.ui`; `docs/manual-tests/milestones.md` |
+| M10 — Rename, Settings window, Activity panel | Done (manual checks owed) | `rename*.ui`, `settings*.ui`, `activity*.ui`; `docs/manual-tests/milestones.md` |
+| M11 — Trimmed Settings, theme switch, header title | Done (manual checks owed) | `theme*.ui`, `header*.ui`; `docs/manual-tests/milestones.md` |
+| M12 — Tab colours, pinned tabs, owner-only session | Done (manual checks owed) | `color*.ui`, `pin*.ui`, `guest-instance.ui`; `docs/manual-tests/milestones.md` |
+| M13 — Live sessions that survive a restart | Dropped (2026-11-26) | stale detached sessions would pile up; no design record is kept (see §12.13) |
+| M15 — Worker jobs | Done (manual checks owed) | `crates/flaude-ctl/tests/jobs.rs`, `orchestration.rs`; `worker-job-*.ui`; `docs/ORCHESTRATION.md`; `docs/manual-tests/milestones.md` |
 
 "Done (manual checks owed)" means every automated check passes and the feature is in daily use; the
 listed human checklist has not been run end to end against the current build.
@@ -1091,7 +1090,7 @@ flaude/
 │           ├── widgets.rs, watch.rs, clipboard.rs, title_log.rs, bin/hold-lock.rs (lock test helper)
 ├── scripts/   # build-ghostty.sh, bundle.sh, make-icon.py; ui-test.sh + ui-tests/*.ui (§11.4);
 │              # complexity.py, leak-check.sh, leak-gate.py
-├── docs/      # SPEC-AUDIT.md, BACKLOG.md, perf.md, design/live-sessions.md (rejected design record), manual-tests/
+├── docs/      # BACKLOG.md, ORCHESTRATION.md, perf.md, manual-tests/ (milestones.md, RELEASE.md, ACTIVE-WINDOW.md)
 ├── resources/ # Info.plist template, icon
 ├── third_party/NOTICES
 └── vendor/                   # git-ignored: ghostty checkout + build output
@@ -1182,7 +1181,7 @@ Status: Done, manual checks owed: parity with Ghostty.app is judged by a person 
   as in Ghostty.app.
 
 ### M2 — Tabs and sidebar
-Status: Done, manual checks owed: five live sessions, hidden tabs, bell, MRU and drag reorder have no checklist file; hover: `docs/manual-tests/M10-rename.md` §5. Driver-verified parts: `smoke-*.ui`.
+Status: Done, manual checks owed: five live sessions, hidden tabs, bell, MRU and drag reorder have no checklist file; hover: `docs/manual-tests/milestones.md` §5. Driver-verified parts: `smoke-*.ui`.
 - 12.2.1 `TabStore`, sidebar list, active row, title/cwd from actions.
 - 12.2.2 ⌘T/⌘W/⌘1–9/next/prev/move/rename; context menu; drag reorder; collapse sidebar.
 - 12.2.3 Hidden tabs keep running (occluded); exit banner; bell status.
@@ -1190,7 +1189,7 @@ Status: Done, manual checks owed: five live sessions, hidden tabs, bell, MRU and
   live.
 
 ### M3 — Input completeness
-Status: Done, manual checks owed: `docs/manual-tests/M3.md`.
+Status: Done, manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.3.1 Clipboard (copy/paste/OSC 52 + confirmation), mouse buttons/motion/scroll (trackpad precision), selection, URL hover + open, file drag-drop, right-click menu.
 - 12.3.2 IME (`NSTextInputClient`), dead keys, emoji picker.
 - 12.3.3 Find (⌘F) with Ghostty search actions.
@@ -1198,39 +1197,39 @@ Status: Done, manual checks owed: `docs/manual-tests/M3.md`.
   vim/htop.
 
 ### M4 — Persistence, config, polish
-Status: Done, manual checks owed: `docs/manual-tests/M4.md` (state restore itself is driver-verified: `cwd-follows-cd.ui`, `pin-restore.ui`).
+Status: Done, manual checks owed: `docs/manual-tests/milestones.md` (state restore itself is driver-verified: `cwd-follows-cd.ui`, `pin-restore.ui`).
 - 12.4.1 `state.json` save/restore; `config.toml`; config live reload; window frame restore.
 - 12.4.2 Quit/close confirmations; desktop notifications from OSC 9/777; appearance switching.
 - 12.4.3 `bundle.sh` → `Flaude.app`, ad-hoc signed, icon.
 - **Accept:** quit with 6 tabs → relaunch restores 6 tabs (names, order, cwd, active); editing the Ghostty config changes the font live; the app launches from Finder/Dock.
 
 ### M5 — Agent status (hooks)
-Status: Done, manual checks owed: `docs/manual-tests/M5.md` (installers and protocol are unit/integration tested).
+Status: Done, manual checks owed: `docs/manual-tests/milestones.md` (installers and protocol are unit/integration tested).
 - 12.5.1 Control socket + `flaude-proto` + `flaude-ctl` (hook, tab cmds, install/uninstall-hooks).
 - 12.5.2 `TabStatus` state machine, spinner/dot/check glyphs, ⌘J, dock badge, notification click-through.
 - **Accept:** with hooks installed, a Claude tab shows the spinner while working, the orange dot on a permission prompt, and the check when it finishes in the background; `flaude-ctl
   hook …` run outside Flaude exits 0 instantly; uninstall restores the original `settings.json` hook set exactly.
 
 ### M6 — Sub-agents in the sidebar (done)
-Status: Done (reducer verified by unit tests), manual checks owed: `docs/manual-tests/M6-subagents.md`.
+Status: Done (reducer verified by unit tests), manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.6.1 Nested child rows with the guide line for in-process sub-agents (SPEC §3.9.1–3.9.4), hook events `SubagentStart`/`SubagentStop`, `+N more` overflow, `sidebar.show_subagents`.
-- **Accept:** see §3.9.6 (a)–(g), (i); manual test `docs/manual-tests/M6-subagents.md`.
+- **Accept:** see §3.9.6 (a)–(g), (i); manual test `docs/manual-tests/milestones.md`.
 
 ### M7 — Auto-detected agents (done)
-Status: Done (classifier and layout verified by unit tests), manual checks owed: `docs/manual-tests/M7-detect.md`.
+Status: Done (classifier and layout verified by unit tests), manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.7.1 Zero-setup agent detection from the foreground process, marks `✻ ◇ ◆`, title cleaning, exit watching (SPEC §3.10). **Accept:** §3.10.6; manual test
-  `docs/manual-tests/M7-detect.md`.
+  `docs/manual-tests/milestones.md`.
 
 ### M8 — Real titles and background-aware status (done)
-Status: Done (installers, bridge and reducer verified by tests), manual checks owed: `docs/manual-tests/M8-title-and-background.md`.
+Status: Done (installers, bridge and reducer verified by tests), manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.8.1 Status-line bridge for the session title (§3.11), `Stop` background tasks and interrupts (§3.12), experimental title status and calibration log (§3.13). **Accept:** §3.11.5,
-  §3.12.5, §3.13.3; manual test `docs/manual-tests/M8-title-and-background.md`.
+  §3.12.5, §3.13.3; manual test `docs/manual-tests/milestones.md`.
 
 ### M9 — Tabs that agents open themselves
-Status: Done (verified by unit tests and `pin-restore.ui`), manual checks owed: `docs/manual-tests/M9-spawned-tabs.md`.
+Status: Done (verified by unit tests and `pin-restore.ui`), manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.9.1 `flaude-ctl tab new` with parent, `--run`, `--no-parent`; `parent_tab_id` / `run` in the protocol; `FLAUDE_PARENT_TAB_ID` in the new shell; parent model in `TabStore`; nested
   real-tab rows with the guide; close/promote, sibling-only reordering, **Detach from Parent**; persistence of `parent_id` (SPEC §3.9.5).
-- 12.9.2 Pure layout and store logic fully unit-tested; README and `docs/manual-tests/M9-spawned-tabs.md`.
+- 12.9.2 Pure layout and store logic fully unit-tested; README and `docs/manual-tests/milestones.md`.
 - **Accept:** (a) from inside tab A, `flaude-ctl tab new --run "echo hi"` creates a tab nested under A (guide and elbow as in the mock) that prints `hi`, with cwd = A's cwd; (b)
   `--no-parent` and calls from outside Flaude create top-level tabs; unknown parent creates a top-level tab; (c) a tab spawned from a nested tab attaches to the top-level ancestor; (d)
   closing A promotes its spawned tabs to top level at A's position; (e) ⌘⌥↑/↓ and drag move among siblings only, a root moves with its children, **Detach from Parent** promotes; (f)
@@ -1239,42 +1238,42 @@ Status: Done (verified by unit tests and `pin-restore.ui`), manual checks owed: 
   CPU < 1% with 10 tabs of which 4 are nested.
 
 ### M10 — Rename that works, Settings window, Activity panel
-Status: Done (verified by `rename*.ui`, `settings*.ui`, `activity*.ui`), manual checks owed: `docs/manual-tests/M10-rename.md`, `M10-settings.md`, `M10-activity.md`.
+Status: Done (verified by `rename*.ui`, `settings*.ui`, `activity*.ui`), manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.10.1 In-process input driver (§11.4) with a script runner and regression scripts checked into `scripts/ui-tests/`; rename fixed and covered by those scripts for all three entry
   points (§3.4.8).
 - 12.10.2 Settings window (§3.14, trimmed by M11): appearance mode, light/dark themes, sidebar, tabs, notifications, footer buttons; comment-preserving config writes; gear and ⌘, open
   it.
 - 12.10.3 Activity panel (§3.15): app and per-tab CPU and memory, on-demand sampling only.
-- **Accept:** §3.4.8 (driver-verified), §3.14.6 (a)–(i), §3.15.4 (a)–(g); manual tests `docs/manual-tests/M10-rename.md`, `M10-settings.md`, `M10-activity.md`.
+- **Accept:** §3.4.8 (driver-verified), §3.14.6 (a)–(i), §3.15.4 (a)–(g); manual tests `docs/manual-tests/milestones.md`.
 
 ### M11: trimmed Settings, working theme switch, terminal header title
-Status: Done (verified by `theme*.ui`, `header*.ui`, `settings-*.ui`), manual checks owed: `docs/manual-tests/M11.md`.
+Status: Done (verified by `theme*.ui`, `header*.ui`, `settings-*.ui`), manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.11.1 Settings trimmed to the §3.14.2 list (fits without scrolling); `custom_themes` removed from the UI.
 - 12.11.2 Light/Dark mode visibly changes the terminal even when the user's Ghostty theme is the same for both sides (§3.14.3 resolution rules); Light and Dark theme pop-ups always
   shown.
 - 12.11.3 Terminal header title (§3.2.5): the active tab's title in the 44 pt header row above the terminal.
-- **Accept:** §3.14.6 (a)-(i) as amended, §3.2.5 verified with driver checks and light/dark screenshots; manual test `docs/manual-tests/M11.md`.
+- **Accept:** §3.14.6 (a)-(i) as amended, §3.2.5 verified with driver checks and light/dark screenshots; manual test `docs/manual-tests/milestones.md`.
 
 ### M12 — Tab colours, pinned tabs, owner-only session
-Status: Done (verified by `color*.ui`, `pin*.ui`, `guest-instance.ui`), manual checks owed: `docs/manual-tests/M12.md`.
+Status: Done (verified by `color*.ui`, `pin*.ui`, `guest-instance.ui`), manual checks owed: `docs/manual-tests/milestones.md`.
 - 12.12.1 Tab colours (§3.16): palette tokens, assignment, Color menu, accents in row and header, `tab_colors`.
 - 12.12.2 Pinned tabs (§3.17): model, pinned group and divider, pin/unpin (menu, ⌘⌥P, context menu, `flaude-ctl`), restore rules, **Reopen tabs on launch** in Settings.
 - 12.12.3 Instance ownership (§3.17.4): `flock` on `instance.lock`; owner restores and saves, guests start fresh and never touch `state.json`.
-- **Accept:** §3.16.5 (a)-(g), §3.17.7 (a)-(i); manual test `docs/manual-tests/M12.md`.
+- **Accept:** §3.16.5 (a)-(g), §3.17.7 (a)-(i); manual test `docs/manual-tests/milestones.md`.
 
 ### M13 — Live sessions that survive a restart (Dropped)
-Status: **Dropped by the owner on 2026-11-26.** A spike proved the approach works (a per-tab session host, about 2 MB each), but detached sessions that outlive the app would leave stale shells and programs to find and clean up, which cuts against the calm single-focus product (§1.2). The design note `docs/design/live-sessions.md` is kept as a record; the prototype was removed.
+Status: **Dropped by the owner on 2026-11-26.** A spike proved the approach works (a per-tab session host, about 2 MB each), but detached sessions that outlive the app would leave stale shells and programs to find and clean up, which cuts against the calm single-focus product (§1.2). Nothing was built and the prototype was removed.
 - 12.13.1 Spike and design note: done, kept as a record only.
 - 12.13.2 Decision: not built.
 - 12.13.3-12.13.11 Withdrawn with the decision (product crate, surface wiring, registry, detection, stable socket, Settings switch, hardening, acceptance and limits).
 - Restart behaviour is unchanged: the tab list is restored with fresh shells (§8.1, §3.17.5).
 
 ### M15 — Worker jobs
-Status: Done (verified by unit and integration tests: the state table, the chaos kills at the four seam points, the cap, the grace, the close-on-exec proof, 50 simultaneous spawns and the end-to-end orchestrator loop in `crates/flaude-ctl/tests/jobs.rs` and `orchestration.rs`; the sidebar states by `worker-job-states.ui`, `worker-job-prune.ui`), manual checks owed: `docs/manual-tests/M15-worker-jobs.md` (real OpenCode/Cursor/Claude workers, five at once, a closed worker tab, a kill -9'd wrapper, quit and relaunch with a stale job).
+Status: Done (verified by unit and integration tests: the state table, the chaos kills at the four seam points, the cap, the grace, the close-on-exec proof, 50 simultaneous spawns and the end-to-end orchestrator loop in `crates/flaude-ctl/tests/jobs.rs` and `orchestration.rs`; the sidebar states by `worker-job-states.ui`, `worker-job-prune.ui`), manual checks owed: `docs/manual-tests/milestones.md` (real OpenCode/Cursor/Claude workers, five at once, a closed worker tab, a kill -9'd wrapper, quit and relaunch with a stale job).
 - 12.15.1 `flaude-ctl spawn/wait/jobs/kill` and the `run-job` wrapper (§3.19.1–3.19.5): job folders (0700), the harness table from `[workers]`, the pid-free state machine (`status` / `flock` / 30 s grace), `wait` woken by FSEvents, the wrapper's exit and the grace deadline, the running cap, 7-day prune at launch.
 - 12.15.2 The app side (§3.19.6, §3.19.7): nested worker tabs whose rows show the job state (computed from the same pure state machine over the folder), notifications on active → ended, boot prune; driver commands `job-fake`, `expect-job-state`, `expect-job-folder`.
 - 12.15.3 Orchestrator-facing docs (§3.19.9): `docs/ORCHESTRATION.md` (paste text + setup), a README section, and the end-to-end loop test (`spawn` → the tab's `run-job` by hand → `wait` → `result.md` → `jobs` → `kill` on a running job).
-- **Accept:** §3.19.10 (every state-table row, chaos kills ending in the right state within a bound, 50 distinct ids, the sixth refused, a clear error on a read-only root, no child can inherit the lock descriptor), the driver script through the real sidebar, `docs/manual-tests/M15-worker-jobs.md`.
+- **Accept:** §3.19.10 (every state-table row, chaos kills ending in the right state within a bound, 50 distinct ids, the sixth refused, a clear error on a read-only root, no child can inherit the lock descriptor), the driver script through the real sidebar, `docs/manual-tests/milestones.md`.
 
 ### Later (not v1)
 - Tab groups/sections in the sidebar.

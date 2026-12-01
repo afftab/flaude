@@ -4,7 +4,7 @@
 # (SPEC §3.14.6a/g). Focus is makeKeyAndOrderFront; under FLAUDE_NO_ACTIVATE nothing can
 # become key/main, so reuse and close are what the driver observes. ⌘W-when-key (which must
 # close the window, not the tab) rides performKeyEquivalent on the key window and needs a
-# real key window; see docs/manual-tests/M10-settings.md.
+# real key window; see docs/manual-tests/milestones.md.
 wait 1500
 expect-window "Settings" hidden
 key cmd+,

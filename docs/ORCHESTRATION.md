@@ -68,4 +68,4 @@ whether the lock exists - never the prompt or the answer - and nothing from the 
 into its logs, notifications or the control socket's events. Finished jobs older than 7 days
 are deleted at the next launch.
 
-Manual test procedure: `docs/manual-tests/M15-worker-jobs.md`.
+Manual test procedure: `docs/manual-tests/milestones.md`.

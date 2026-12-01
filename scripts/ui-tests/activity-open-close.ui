@@ -5,7 +5,7 @@
 # The shortcut opens while the main window is the app's key window; after the panel closes
 # an inactive app has no key window, so a second open uses the menu. The gear entry needs a
 # real key window (a click into the sidebar footer) and is the manual check in
-# docs/manual-tests/M10-activity.md.
+# docs/manual-tests/milestones.md.
 wait 1500
 expect-samples 0 0
 key cmd+opt+m
