@@ -1,5 +1,7 @@
 # Flaude: working rules
 
+All agents: read `AGENTS.md` first (what to do and never touch while testing; the owner runs the installed app).
+
 Native macOS terminal (Rust + AppKit via objc2) embedding libghostty. A tabs sidebar; one Ghostty terminal per tab.
 `SPEC.md` is the source of truth. Read the sections relevant to your change before editing.
 
@@ -38,7 +40,7 @@ Native macOS terminal (Rust + AppKit via objc2) embedding libghostty. A tabs sid
   cycle of every drive phase asserts its effect. A failing run keeps the report in
   `$TMPDIR/flaude-leaks-last.txt`.
 - Dev screenshots: `FLAUDE_DEBUG_TABS=<n>` opens extra tabs. Set `FLAUDE_NO_ACTIVATE=1` so a test launch does not steal focus from the user.
-- Launch hygiene for agents: a `trap 'kill $APP_PID' EXIT` does NOT reliably fire in the agent shell (it waits on background jobs first). Kill the app explicitly at the end of the script body, then verify with `pgrep -fl "target/(debug|release)/flaude|Flaude.app"` and remove temp dirs.
+- Launch hygiene for agents: a `trap 'kill $APP_PID' EXIT` does NOT reliably fire in the agent shell (it waits on background jobs first). Kill the app explicitly at the end of the script body, then verify with `pgrep -fl "target/(debug|release)/flaude|target/Flaude.app"` and remove temp dirs.
 
 ## UI regression tests (input driver, SPEC §11.4)
 **Verify UI behaviour with the driver, not only with debug hooks**: a debug hook calls one code

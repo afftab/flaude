@@ -96,7 +96,7 @@ make run         # build the bundle and open it
 
 Layout: `crates/flaude` (the app), `crates/flaude-proto` (protocol and status logic),
 `crates/flaude-ctl` (the CLI), `crates/ghostty-sys` (libghostty bindings).
-Read [SPEC.md](SPEC.md) (source of truth) and [CLAUDE.md](CLAUDE.md) (working rules) before
+AI agents: read [AGENTS.md](AGENTS.md) first. Read [SPEC.md](SPEC.md) (source of truth) and [CLAUDE.md](CLAUDE.md) (working rules) before
 changing anything. Open work is in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Licence
