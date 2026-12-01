@@ -1062,7 +1062,7 @@ There is no `[agents]` section. `[workers]` and `[jobs]` (§3.19) are read by `f
 flaude/
 ├── SPEC.md                   # this document
 ├── CLAUDE.md                 # working rules for agents: commands, UI driver command list
-├── README.md                 # user documentation
+├── README.md                 # install and first steps; the full manual is docs/REFERENCE.md
 ├── Cargo.toml                # workspace
 ├── clippy.toml               # complexity limits (§11.2.0b)
 ├── Makefile                  # ghostty, info, build, check, ui-test, complexity, app, run
@@ -1090,7 +1090,7 @@ flaude/
 │           ├── widgets.rs, watch.rs, clipboard.rs, title_log.rs, bin/hold-lock.rs (lock test helper)
 ├── scripts/   # build-ghostty.sh, bundle.sh, make-icon.py; ui-test.sh + ui-tests/*.ui (§11.4);
 │              # complexity.py, leak-check.sh, leak-gate.py
-├── docs/      # BACKLOG.md, ORCHESTRATION.md, perf.md, manual-tests/ (milestones.md, RELEASE.md, ACTIVE-WINDOW.md)
+├── docs/      # REFERENCE.md, BACKLOG.md, ORCHESTRATION.md, perf.md, manual-tests/ (milestones.md, RELEASE.md, ACTIVE-WINDOW.md)
 ├── resources/ # Info.plist template, icon
 ├── third_party/NOTICES
 └── vendor/                   # git-ignored: ghostty checkout + build output

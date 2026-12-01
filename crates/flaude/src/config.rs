@@ -234,7 +234,7 @@ pub const TEMPLATE: &str = r#"# Flaude settings.
 # Uncomment a line to change it; every key is optional and defaults to the value shown.
 # A wrong value costs only that setting (a notice names the line and key); a syntax error
 # falls back to all defaults.
-# See the README (Configuration) for the full documentation.
+# See docs/REFERENCE.md (Configuration) for the full documentation.
 
 #[general]
 #restore_tabs = true
