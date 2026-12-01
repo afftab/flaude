@@ -86,6 +86,8 @@ Optional leftovers: `~/.config/flaude/` and `~/Library/Application Support/Flaud
 
 ## For developers
 
+Branches: `main` is always releasable; day-to-day work happens on `dev` and is merged into `main` when `make check` and `make ui-test` pass. Use the installed copy (`make install` puts a release build in `/Applications`) as your daily terminal, so rebuilding in `target/` never disturbs it. The test scripts clear the `FLAUDE_*` variables a Flaude tab exports, so you can run them from inside Flaude.
+
 ```sh
 make check       # format, lints (debug and release), tests, quality gates (~20 s)
 make ui-test     # drive the real UI with synthetic events (~100 s)

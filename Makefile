@@ -1,4 +1,4 @@
-.PHONY: ghostty info build check ui-test complexity app icon bundle-check run clean-ghostty dmg
+.PHONY: ghostty info build check ui-test complexity app icon bundle-check run clean-ghostty dmg install
 
 ghostty:            ## Build pinned libghostty (cached)
 	./scripts/build-ghostty.sh
@@ -43,3 +43,6 @@ run: app             ## Build the app bundle and open it
 
 clean-ghostty:
 	rm -rf vendor/.build/ghostty
+
+install: app         ## Copy the release app to /Applications (the copy you use every day)
+	./scripts/install.sh

@@ -63,6 +63,11 @@ if [ -z "${FLAUDE_UI_NO_BUILD:-}" ]; then
     (cd "$ROOT" && cargo build) >&2 || exit 1
 fi
 
+# A run started from inside a Flaude tab inherits that tab's FLAUDE_* variables (socket,
+# ctl, tab id, state dirs). Clear them so a test app can never reach the user's own app.
+unset FLAUDE_SOCKET FLAUDE_CTL FLAUDE_TAB_ID FLAUDE_CONFIG FLAUDE_STATE_DIR FLAUDE_RUN_DIR \
+    FLAUDE_JOBS_DIR FLAUDE_DEBUG_TABS FLAUDE_NO_ACTIVATE FLAUDE_DEBUG_NO_OPEN
+
 TIMEOUT="${FLAUDE_UI_TIMEOUT:-60}"
 T="$(mktemp -d /tmp/uit.XXXXXX)"
 

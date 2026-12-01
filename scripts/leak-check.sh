@@ -129,6 +129,11 @@ confirm_close_busy = false
 restore_tabs = false
 CFG
 
+# A run started from inside a Flaude tab inherits that tab's FLAUDE_* variables (socket,
+# ctl, tab id, state dirs). Clear them so a test app can never reach the user's own app.
+unset FLAUDE_SOCKET FLAUDE_CTL FLAUDE_TAB_ID FLAUDE_CONFIG FLAUDE_STATE_DIR FLAUDE_RUN_DIR \
+    FLAUDE_JOBS_DIR FLAUDE_DEBUG_TABS FLAUDE_NO_ACTIVATE FLAUDE_DEBUG_NO_OPEN
+
 export FLAUDE_NO_ACTIVATE=1
 # The leak rig is a driven launch: the external-effect seam records opens and reveals
 # instead of running them, so nothing appears on the user's desktop.
