@@ -46,7 +46,7 @@ make app          # builds libghostty (the first time takes a while) and target/
 open target/Flaude.app
 ```
 
-To keep it, drag `target/Flaude.app` into `/Applications`. The app is ad-hoc signed, not
+To keep it, drag `target/Flaude.app` into `/Applications`, or run `make dmg` for a `target/Flaude.dmg` disk image (drag the app onto the Applications shortcut). The app is ad-hoc signed, not
 notarized: a copy you built yourself opens normally; a copy sent to someone else needs
 **System Settings ▸ Privacy & Security ▸ Open Anyway** on first launch.
 
