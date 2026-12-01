@@ -1,4 +1,4 @@
-.PHONY: ghostty info build check ui-test complexity app icon bundle-check run clean-ghostty
+.PHONY: ghostty info build check ui-test complexity app icon bundle-check run clean-ghostty dmg
 
 ghostty:            ## Build pinned libghostty (cached)
 	./scripts/build-ghostty.sh
@@ -34,6 +34,9 @@ icon:               ## Regenerate resources/AppIcon.icns (needs a python3 with P
 bundle-check: app    ## Build the bundle, check it statically, and prove a failed build leaves the old one intact
 	./scripts/check-bundle.sh target/Flaude.app
 	./scripts/test-bundle.sh
+
+dmg: app             ## Package target/Flaude.dmg (drag-to-Applications disk image)
+	./scripts/make-dmg.sh
 
 run: app             ## Build the app bundle and open it
 	open target/Flaude.app
