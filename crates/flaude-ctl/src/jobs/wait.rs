@@ -76,22 +76,44 @@ pub fn wait(args: WaitArgs) -> Result<(), String> {
         if Instant::now() < settle_until {
             wake = wake.min(SETTLE_RECHECK);
         }
-        match receiver.recv_timeout(wake) {
-            Ok(first) => {
-                if first.is_exit() || drain_saw_exit(&receiver) {
+        match sleep_until_event(&receiver, wake, deadline) {
+            Slept::Again { saw_exit } => {
+                if saw_exit {
                     settle_until = Instant::now() + SETTLE_WINDOW;
                 }
             }
-            Err(RecvTimeoutError::Timeout) if Instant::now() >= deadline => {
+            Slept::GaveUp => {
                 report_still_running(&root, &args.ids);
                 return Ok(());
             }
-            // A pending job outlived its grace; the loop recomputes and returns.
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => {
-                return Err("the watchers stopped".to_string());
+            Slept::Stopped => return Err("the watchers stopped".to_string()),
+        }
+    }
+}
+
+/// How one sleep in the wait loop ended.
+enum Slept {
+    /// Look at the jobs again; `saw_exit` when a wrapper's death was among the events.
+    Again { saw_exit: bool },
+    /// The `--timeout` deadline passed.
+    GaveUp,
+    /// Every sender is gone, so no event can ever come.
+    Stopped,
+}
+
+/// Sleep for `wake`, or less when an event arrives. A timeout before the deadline just means
+/// a computed wake-up (a pending job outliving its grace): the loop recomputes and returns.
+fn sleep_until_event(receiver: &Receiver<Wakeup>, wake: Duration, deadline: Instant) -> Slept {
+    match receiver.recv_timeout(wake) {
+        Ok(first) => {
+            let drained_exit = drain_saw_exit(receiver);
+            Slept::Again {
+                saw_exit: first.is_exit() || drained_exit,
             }
         }
+        Err(RecvTimeoutError::Timeout) if Instant::now() >= deadline => Slept::GaveUp,
+        Err(RecvTimeoutError::Timeout) => Slept::Again { saw_exit: false },
+        Err(RecvTimeoutError::Disconnected) => Slept::Stopped,
     }
 }
 

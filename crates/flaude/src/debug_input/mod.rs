@@ -313,15 +313,15 @@ impl Driver {
             | Command::ExpectPinned { .. }
             | Command::ExpectTabColor { .. }
             | Command::ExpectTabOrder { .. }
-            | Command::ExpectHeaderTitle { .. }
             | Command::ExpectCwd { .. }
+            | Command::ExpectCloseButton { .. }
+            | Command::ExpectTabs(_) => self.execute_tab_expects(command),
+            Command::ExpectHeaderTitle { .. }
             | Command::ExpectHooks { .. }
             | Command::ExpectNotice { .. }
             | Command::ExpectFocus(_)
-            | Command::ExpectCloseButton { .. }
             | Command::ExpectVisible { .. }
-            | Command::ExpectTabs(_)
-            | Command::ExpectSidebar(_) => self.execute_main_expects(command),
+            | Command::ExpectSidebar(_) => self.execute_ui_expects(command),
             Command::SetAgentKind { .. } | Command::ExpectAgentKind { .. } => {
                 self.execute_agent_kind(command)
             }
@@ -347,13 +347,16 @@ impl Driver {
             | Command::HoverRow(_)
             | Command::ExpectRowEditable { .. }
             | Command::ExpectBanner(_)
-            | Command::ExpectFind(_)
-            | Command::ExpectFindText(_)
-            | Command::ExpectFindSearches(_)
-            | Command::ExpectMenuEnabled { .. }
             | Command::ResizeWindow { .. }
             | Command::ExpectHeaderDotPlaced => {
                 self.execute_window_state_commands(command);
+                Ok(())
+            }
+            Command::ExpectFind(_)
+            | Command::ExpectFindText(_)
+            | Command::ExpectFindSearches(_)
+            | Command::ExpectMenuEnabled { .. } => {
+                self.execute_find_and_menu_expects(command);
                 Ok(())
             }
             _ => self.execute_settings(command),
@@ -405,8 +408,8 @@ impl Driver {
         }
     }
 
-    /// Main-window expectations (SPEC §11.4.2 and the Flaude extensions).
-    fn execute_main_expects(self: &Rc<Self>, command: &Command) -> Result<(), String> {
+    /// Tab expectations and renames (SPEC §11.4.2 and the Flaude extensions).
+    fn execute_tab_expects(self: &Rc<Self>, command: &Command) -> Result<(), String> {
         match command {
             Command::ExpectTitle { tab, text } => self.expect_title(*tab, text),
             Command::RenameTab { tab, text } => self.rename_tab(*tab, text),
@@ -422,11 +425,27 @@ impl Driver {
                 self.expect_tab_order(titles);
                 Ok(())
             }
-            Command::ExpectHeaderTitle { text } => self.expect_header_title(text),
             Command::ExpectCwd { tab, path } => {
                 self.expect_cwd(*tab, path);
                 Ok(())
             }
+            Command::ExpectCloseButton { row } => {
+                self.expect_close(*row);
+                Ok(())
+            }
+            Command::ExpectTabs(count) => {
+                self.expect_tabs(*count);
+                Ok(())
+            }
+            _ => Err(unhandled(command, "execute_tab_expects")),
+        }
+    }
+
+    /// Window-level expectations: the header, the hooks switch, the notice pill, focus,
+    /// a control's visibility and the sidebar's state.
+    fn execute_ui_expects(self: &Rc<Self>, command: &Command) -> Result<(), String> {
+        match command {
+            Command::ExpectHeaderTitle { text } => self.expect_header_title(text),
             Command::ExpectHooks { installed } => {
                 self.expect_hooks(*installed);
                 Ok(())
@@ -436,20 +455,12 @@ impl Driver {
                 self.expect_focus(*focus);
                 Ok(())
             }
-            Command::ExpectCloseButton { row } => {
-                self.expect_close(*row);
-                Ok(())
-            }
             Command::ExpectVisible { identifier } => self.expect_visible(identifier),
-            Command::ExpectTabs(count) => {
-                self.expect_tabs(*count);
-                Ok(())
-            }
             Command::ExpectSidebar(state) => {
                 self.expect_sidebar(*state);
                 Ok(())
             }
-            _ => Err(unhandled(command, "execute_main_expects")),
+            _ => Err(unhandled(command, "execute_ui_expects")),
         }
     }
 
@@ -510,25 +521,6 @@ impl Driver {
             Command::ExpectHeaderDot(state) => {
                 self.expect_header_dot(*state);
             }
-            Command::ExpectFind(state) => {
-                self.expect_find(*state);
-            }
-            Command::ExpectFindText(text) => {
-                self.expect_find_text(text);
-            }
-            Command::ExpectFindSearches(count) => {
-                let ran = self.controller.debug_find_searches.get();
-                if ran != *count {
-                    self.fail(&format!("expect-find-searches {count}: {ran} searches ran"));
-                }
-            }
-            Command::ExpectMenuEnabled {
-                menu,
-                item,
-                enabled,
-            } => {
-                self.expect_menu_enabled(menu, item, *enabled);
-            }
             Command::ExpectHeaderDotPlaced => {
                 self.expect_dot_placement();
             }
@@ -548,6 +540,32 @@ impl Driver {
                 window.setFrame_display(frame, true);
             }
             _ => self.fail(&unhandled(command, "execute_window_state_commands")),
+        }
+    }
+
+    /// The find pill and menu-item expectations.
+    fn execute_find_and_menu_expects(self: &Rc<Self>, command: &Command) {
+        match command {
+            Command::ExpectFind(state) => {
+                self.expect_find(*state);
+            }
+            Command::ExpectFindText(text) => {
+                self.expect_find_text(text);
+            }
+            Command::ExpectFindSearches(count) => {
+                let ran = self.controller.debug_find_searches.get();
+                if ran != *count {
+                    self.fail(&format!("expect-find-searches {count}: {ran} searches ran"));
+                }
+            }
+            Command::ExpectMenuEnabled {
+                menu,
+                item,
+                enabled,
+            } => {
+                self.expect_menu_enabled(menu, item, *enabled);
+            }
+            _ => self.fail(&unhandled(command, "execute_find_and_menu_expects")),
         }
     }
 
