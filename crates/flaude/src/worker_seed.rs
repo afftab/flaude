@@ -51,6 +51,30 @@ const KNOWN: &[Known] = &[
     },
 ];
 
+/// Directories (relative to `$HOME`) where these CLIs usually install themselves.
+const HOME_BIN_DIRS: &[&str] = &[".local/bin", ".cargo/bin", ".bun/bin", ".npm-global/bin"];
+
+/// System directories outside the minimal `PATH` a Finder or Dock launch gets.
+const SYSTEM_BIN_DIRS: &[&str] = &["/opt/homebrew/bin", "/usr/local/bin"];
+
+/// The directories to search: the process `PATH` first, then the usual install locations.
+/// An app started from Finder or the Dock does not inherit the shell's `PATH`, so without
+/// the extra directories none of these tools would be found there.
+pub fn search_path(path: Option<std::ffi::OsString>, home: Option<&Path>) -> std::ffi::OsString {
+    let mut dirs: Vec<PathBuf> = path
+        .map(|path| std::env::split_paths(&path).collect())
+        .unwrap_or_default();
+    for dir in SYSTEM_BIN_DIRS {
+        dirs.push(PathBuf::from(dir));
+    }
+    if let Some(home) = home {
+        for dir in HOME_BIN_DIRS {
+            dirs.push(home.join(dir));
+        }
+    }
+    std::env::join_paths(dirs).unwrap_or_default()
+}
+
 /// Name of the marker file in the state directory.
 const MARKER: &str = "workers-seeded";
 
@@ -273,6 +297,21 @@ mod tests {
         );
         assert!(!marker_path(&rig.state).exists());
         assert!(notice(&result).is_some());
+    }
+
+    #[test]
+    fn a_minimal_launch_path_still_searches_the_usual_install_directories() {
+        let home = Path::new("/Users/someone");
+        let minimal = Some(OsString::from("/usr/bin:/bin"));
+        let joined = search_path(minimal, Some(home));
+        let dirs: Vec<PathBuf> = std::env::split_paths(&joined).collect();
+        assert_eq!(
+            dirs[0],
+            PathBuf::from("/usr/bin"),
+            "the process PATH comes first"
+        );
+        assert!(dirs.contains(&PathBuf::from("/opt/homebrew/bin")));
+        assert!(dirs.contains(&home.join(".local/bin")));
     }
 
     #[test]

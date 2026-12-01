@@ -10,7 +10,7 @@ use crate::controller::platform::shell_quote;
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn};
 use objc2_foundation::NSString;
 
-/// The directories searched for worker CLIs: `PATH`, or in a debug build the fixture
+/// The directories searched for worker CLIs: `PATH` plus the usual install directories, or in a debug build the fixture
 /// directory named by `FLAUDE_DEBUG_WORKER_PATH` (a test must not depend on what the
 /// machine has installed).
 fn worker_search_path() -> std::ffi::OsString {
@@ -18,7 +18,8 @@ fn worker_search_path() -> std::ffi::OsString {
     if let Some(fixture) = std::env::var_os("FLAUDE_DEBUG_WORKER_PATH") {
         return fixture;
     }
-    std::env::var_os("PATH").unwrap_or_default()
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    crate::worker_seed::search_path(std::env::var_os("PATH"), home.as_deref())
 }
 
 /// The command list shown in the alert and copied by "Copy Commands".
