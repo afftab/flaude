@@ -75,10 +75,11 @@ pub const NEST_INDENT: f64 = 22.0;
 pub const NEST_PILL_X: f64 = ROW_INSET_X + NEST_INDENT;
 /// Padding inside a nested pill before the glyph slot.
 pub const NEST_PAD_X: f64 = 8.0;
-/// Height of a sub-agent row (one line).
-pub const ROW_HEIGHT_CHILD: f64 = 26.0;
-/// A sub-agent row including the gap below it (what the table stacks).
-pub const CHILD_CELL_HEIGHT: f64 = ROW_HEIGHT_CHILD + ROW_GAP;
+/// Height of the `+N more` row (one line). A sub-agent row is a full 40 pt row, the same
+/// as a spawned tab (SPEC §3.9.4).
+pub const ROW_HEIGHT_MORE: f64 = 26.0;
+/// The `+N more` row including the gap below it (what the table stacks).
+pub const MORE_CELL_HEIGHT: f64 = ROW_HEIGHT_MORE + ROW_GAP;
 /// Centre of the first text line inside every row type, measured from the row's top, so
 /// elbows and status dots line up across row types.
 pub const FIRST_LINE_CENTER: f64 = ROW_TEXT_TOP + TITLE_LINE / 2.0;

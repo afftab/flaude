@@ -37,7 +37,7 @@
 //! | `expect-focus terminal\|field` | assert keyboard focus |
 //! | `expect-close <row>` | assert the close button of `row` is showing (hover check) |
 //! | `expect-tabs <n>` | assert the number of open tabs |
-//! | `set-agent-kind <tab> <kind>` | put tab `tab` into an agent kind (`claude`, `codex`, `gemini`, `opencode`, `aider`, `amp`, `other`, `shell`) without starting a real agent |
+//! | `set-agent-kind <tab> <kind>` | put tab `tab` into an agent kind (`claude`, `codex`, `gemini`, `opencode`, `aider`, `amp`, `prime-agent`, `other`, `shell`) without starting a real agent |
 //! | `expect-agent-kind <tab> <kind>` | assert the agent kind tab `tab` shows (§3.8.2) |
 //! | `expect-sidebar shown\|hidden` | assert the sidebar's visibility |
 //! | `open-url <url>` | handle the real `Action::OpenUrl` (a cmd-click's path, §4.4); fails when the open starts inside the call, which is the deferral proof |

@@ -14,6 +14,9 @@ use std::path::{Path, PathBuf};
 /// Which sub-agent the panel shows, and what is known about where its file is.
 pub struct ViewerState {
     tab: TabId,
+    /// `Some` when the panel shows a worker's live feed (SPEC §3.19.13) instead of a
+    /// sub-agent's transcript.
+    job: Option<u64>,
     agent_id: String,
     /// What the row said last (the row may disappear while the panel stays open).
     kind: Option<String>,
@@ -88,6 +91,29 @@ fn document(file: Option<&Path>, session_known: bool) -> Vec<subagent_view::Span
     }
 }
 
+/// The panel's heading and content for a worker's feed file: its entries, or a notice while
+/// the harness has not written anything yet.
+fn job_document(file: &Path) -> (String, Vec<subagent_view::Span>) {
+    let heading = "Worker".to_string();
+    match transcript::read_tail(file) {
+        Ok(text) => {
+            let entries = transcript::parse_feed(&text);
+            if entries.is_empty() {
+                (
+                    heading,
+                    subagent_view::notice("Waiting for the worker's first step…"),
+                )
+            } else {
+                (heading, subagent_view::render(&entries))
+            }
+        }
+        Err(_) => (
+            heading,
+            subagent_view::notice("Waiting for the worker to start…"),
+        ),
+    }
+}
+
 fn viewer_changed() {
     with_controller(|controller| controller.refresh_viewer());
 }
@@ -105,6 +131,7 @@ impl Controller {
         };
         *self.viewer.borrow_mut() = Some(ViewerState {
             tab,
+            job: None,
             agent_id: child.id.clone(),
             kind: child.kind.clone(),
             phase: Some(child.phase),
@@ -115,6 +142,50 @@ impl Controller {
         });
         self.window.show_viewer();
         self.refresh_viewer();
+    }
+
+    /// Open the panel on the live feed of worker `job`, the job of `tab` (SPEC §3.19.13).
+    pub fn open_job_viewer(&self, tab: TabId, job: u64) {
+        let already = self
+            .viewer
+            .borrow()
+            .as_ref()
+            .is_some_and(|state| state.job == Some(job));
+        if already {
+            return;
+        }
+        *self.viewer.borrow_mut() = Some(ViewerState {
+            tab,
+            job: Some(job),
+            agent_id: String::new(),
+            kind: None,
+            phase: None,
+            session_transcript: None,
+            agent_transcript: None,
+            watched: None,
+            _watcher: None,
+        });
+        self.window.show_viewer();
+        self.refresh_viewer();
+    }
+
+    /// A tab came to the front: a worker whose harness streams shows its feed beside the
+    /// terminal; a tab that is not such a worker closes a worker's feed (a sub-agent's
+    /// transcript stays until its own ×).
+    pub(crate) fn sync_job_viewer(&self, tab: TabId) {
+        let job = self.store.read(|store| store.get(tab).and_then(|t| t.job));
+        if let Some(job) = job.filter(|job| super::jobs::job_streams(*job)) {
+            self.open_job_viewer(tab, job);
+            return;
+        }
+        let showing_feed = self
+            .viewer
+            .borrow()
+            .as_ref()
+            .is_some_and(|state| state.job.is_some());
+        if showing_feed {
+            self.close_viewer();
+        }
     }
 
     /// Close the panel and forget everything about what it showed.
@@ -134,6 +205,11 @@ impl Controller {
 
     /// Re-read what the panel shows: the row's latest state, the file, and the watch.
     pub fn refresh_viewer(&self) {
+        let job = self.viewer.borrow().as_ref().and_then(|state| state.job);
+        if let Some(job) = job {
+            self.refresh_job_viewer(job);
+            return;
+        }
         let Some((tab, agent_id)) = self
             .viewer
             .borrow()
@@ -173,6 +249,51 @@ impl Controller {
         self.window
             .viewer
             .set_content(&heading(kind.as_deref(), phase), &spans);
+    }
+
+    /// Redraw the panel from a worker's `events.jsonl`, and watch its folder.
+    fn refresh_job_viewer(&self, job: u64) {
+        let Some(file) = super::jobs::job_events_path(job) else {
+            return;
+        };
+        let folder = file.parent().map(Path::to_path_buf);
+        self.watch_folder(folder);
+        let (heading_text, spans) = job_document(&file);
+        let running = self.job_running(job);
+        let title = if running {
+            format!("{heading_text} · running")
+        } else {
+            format!("{heading_text} · finished")
+        };
+        self.window.viewer.set_content(&title, &spans);
+    }
+
+    /// Whether a worker tab for `job` still reads as pending or running.
+    fn job_running(&self, job: u64) -> bool {
+        use flaude_ctl::jobs::state::JobState;
+        self.store.read(|store| {
+            store
+                .tabs()
+                .iter()
+                .find(|tab| tab.job == Some(job))
+                .and_then(|tab| tab.job_state)
+                .is_some_and(|state| matches!(state, JobState::Pending | JobState::Running))
+        })
+    }
+
+    /// Watch `folder` for the open panel, once per directory.
+    fn watch_folder(&self, folder: Option<PathBuf>) {
+        let mut guard = self.viewer.borrow_mut();
+        let Some(state) = guard.as_mut() else {
+            return;
+        };
+        if state.watched == folder {
+            return;
+        }
+        state._watcher = folder
+            .clone()
+            .and_then(|dir| watch::start_directory(dir, viewer_changed, &watch::VIEWER_PENDING));
+        state.watched = folder;
     }
 
     /// Watch the directory the agent's file is (or will be) in, once per directory.
@@ -273,6 +394,7 @@ mod tests {
     fn state() -> ViewerState {
         ViewerState {
             tab: TabId::new(),
+            job: None,
             agent_id: "a1".into(),
             kind: Some("Explore".into()),
             phase: Some(AgentPhase::Working),

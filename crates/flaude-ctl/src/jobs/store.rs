@@ -71,6 +71,11 @@ impl JobPaths {
         self.folder.join("result.md")
     }
 
+    /// The raw event stream of a worker whose harness streams JSON (SPEC §3.19.13).
+    pub fn events(&self) -> PathBuf {
+        self.folder.join("events.jsonl")
+    }
+
     pub fn pid(&self) -> PathBuf {
         self.folder.join("pid")
     }

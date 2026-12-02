@@ -29,6 +29,7 @@ impl Controller {
         self.sync_find_pill();
         self.apply_secure_input();
         self.signals_on_activate(id);
+        self.sync_job_viewer(id);
         // Activation is a detection trigger (SPEC §3.10.2) and a directory refresh: the
         // tab may have changed directory while it was in the background.
         super::with_controller(|controller| controller.refresh_cwd(id));

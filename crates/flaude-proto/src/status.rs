@@ -56,13 +56,15 @@ pub enum AgentKind {
     OpenCode,
     Aider,
     Amp,
+    /// Prime Agent (`prime-agent`). Draws a tapered double prime.
+    PrimeAgent,
     /// Any other agent: a future CLI, or an unknown name from an older sender. Draws `◆`.
     Other,
 }
 
 impl AgentKind {
     /// Lowercase name used by `flaude-ctl tab list`: `shell`, `claude`, `codex`, `gemini`,
-    /// `opencode`, `aider`, `amp`, `other`.
+    /// `opencode`, `aider`, `amp`, `prime-agent`, `other`.
     pub fn name(self) -> &'static str {
         match self {
             AgentKind::Shell => "shell",
@@ -72,6 +74,7 @@ impl AgentKind {
             AgentKind::OpenCode => "opencode",
             AgentKind::Aider => "aider",
             AgentKind::Amp => "amp",
+            AgentKind::PrimeAgent => "prime-agent",
             AgentKind::Other => "other",
         }
     }
@@ -87,6 +90,7 @@ pub fn kind_from_name(name: &str) -> Option<AgentKind> {
         "opencode" => Some(AgentKind::OpenCode),
         "aider" => Some(AgentKind::Aider),
         "amp" => Some(AgentKind::Amp),
+        "prime-agent" => Some(AgentKind::PrimeAgent),
         "other" => Some(AgentKind::Other),
         _ => None,
     }

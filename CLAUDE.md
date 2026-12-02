@@ -74,7 +74,7 @@ input handling, focus, the sidebar, or menus.
   because cooperative activation denies background launches); `expect-title <tab> <text>`,
   `expect-focus terminal|field`, `expect-close <row>`, `expect-tabs <n>`,
   `set-agent-kind <tab> <kind>` (put a tab into `claude`, `codex`, `gemini`, `opencode`,
-  `aider`, `amp`, `other` or `shell` without starting a real agent; §3.8.2),
+  `aider`, `amp`, `prime-agent`, `other` or `shell` without starting a real agent; §3.8.2),
   `expect-agent-kind <tab> <kind>`,
   `job-fake <id> running|done|failed|lost` (write a fixture job folder in
   `FLAUDE_JOBS_DIR` and open its worker tab through the real `tab.new` request path;

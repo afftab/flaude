@@ -9,7 +9,7 @@ and the install steps, see the [README](../README.md).
 - Tabs: independent PTY + login shell per tab, drag to reorder, rename, move, close with
   confirmation when a process is still running.
 - Reuses your existing Ghostty config for fonts, themes, cursor, and scrollback.
-- Agent-aware tabs: starting `claude`, `codex`, `gemini`, `opencode`, `aider` or `amp` in a tab
+- Agent-aware tabs: starting `claude`, `codex`, `gemini`, `opencode`, `aider`, `amp` or `prime-agent` in a tab
   marks it at once with its own small vector mark (SPEC §3.8.2: a starburst for Claude, a knot for
   Codex, a sparkle for Gemini, a terminal block for OpenCode, a chevron-over-bar prompt for Aider,
   a bolt for Amp, a diamond for anything else — one themed colour, no per-agent colours) and uses
@@ -210,6 +210,7 @@ program's name (or, for `node`/`bun`/`python` scripts, the script's name or pack
 | `opencode` | a framed terminal block |
 | `aider` | a chevron over a bar |
 | `amp` | a lightning bolt |
+| `prime-agent` | a double prime (two tapering wedges) |
 | anything else (`vim claude.md`, `less claude.md`, …) | a solid diamond |
 | a plain shell | the text glyph `❯` |
 
@@ -236,7 +237,7 @@ working dot from the title spinner alone; see below.)
 
 Set `sidebar.detect_agents = false` in the config to turn detection off (it reloads live); hooks
 keep working. `flaude-ctl tab list --json` reports each tab's `agent_kind` (`claude`, `codex`,
-`gemini`, `opencode`, `aider`, `amp`, `other`; absent for a plain shell).
+`gemini`, `opencode`, `aider`, `amp`, `prime-agent`, `other`; absent for a plain shell).
 
 ## Agent status
 

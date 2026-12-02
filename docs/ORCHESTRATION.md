@@ -26,6 +26,9 @@ That prints `job <id> <folder>` and opens a worker tab in Flaude.
 
 - `flaude-ctl wait <id>` blocks and prints `<id> done|failed|lost <exit> <result path>`;
   at the timeout (90 s default) it prints `<id> running` and exits 0 - call `wait` again.
+  Start it as a background command right after `spawn` (Claude Code: Bash with
+  `run_in_background`): it returns the instant the job ends, so the orchestrator is woken
+  without sleeping or polling.
   With several ids it returns for the first that finishes.
 - Read the worker's answer only when needed: the file at the printed result path.
 - `flaude-ctl jobs` lists jobs and states; `flaude-ctl kill <id>` ends a running job.

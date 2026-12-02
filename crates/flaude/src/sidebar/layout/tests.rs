@@ -83,13 +83,13 @@ fn row_heights_and_first_line_centres() {
     let kinds: Vec<RowKind> = out.rows.iter().map(|row| row.key.kind()).collect();
     assert_eq!(kinds, [RowKind::Tab, RowKind::Child, RowKind::Child]);
     assert_eq!(out.rows[0].height, 42.0);
-    assert_eq!(out.rows[1].height, 28.0);
-    assert_eq!(out.rows[2].y, 42.0 + 28.0);
+    assert_eq!(out.rows[1].height, 42.0);
+    assert_eq!(out.rows[2].y, 42.0 + 42.0);
     for row in &out.rows {
         assert_eq!(row.first_line - row.y, 13.0, "{:?}", row.key);
     }
     let last = out.rows.last().unwrap();
-    assert_eq!(last.y + last.height, 42.0 + 28.0 + 28.0);
+    assert_eq!(last.y + last.height, 42.0 + 42.0 + 42.0);
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn compact_root_rows_centre_their_single_line() {
     );
     assert_eq!(out.rows[0].height, 32.0);
     assert_eq!(out.rows[0].first_line - out.rows[0].y, 15.0);
-    assert_eq!(out.rows[1].height, 28.0);
+    assert_eq!(out.rows[1].height, 42.0);
     assert_eq!(out.rows[1].first_line - out.rows[1].y, 13.0);
     // the guide still starts 21 pt below the parent's top
     assert_eq!(out.guides[0].top, 21.0);
@@ -467,7 +467,7 @@ fn spawned_tabs_come_before_the_roots_subagent_rows() {
         ]
     );
     let heights: Vec<f64> = out.rows.iter().map(|row| row.height).collect();
-    assert_eq!(heights, [42.0, 42.0, 42.0, 28.0, 28.0]);
+    assert_eq!(heights, [42.0, 42.0, 42.0, 42.0, 42.0]);
     // one guide through both kinds, ending at the last sub-agent row
     assert_eq!(out.guides.len(), 1);
     assert_eq!(out.guides[0].elbows.len(), 4);

@@ -301,7 +301,15 @@ fn parses_the_agent_kind_commands() {
     );
     // every protocol name parses, and a typo is an error
     for name in [
-        "shell", "claude", "codex", "gemini", "opencode", "aider", "amp", "other",
+        "shell",
+        "claude",
+        "codex",
+        "gemini",
+        "opencode",
+        "aider",
+        "amp",
+        "prime-agent",
+        "other",
     ] {
         assert!(parse(&format!("set-agent-kind 0 {name}\n")).len() == 1);
     }

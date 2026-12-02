@@ -47,7 +47,7 @@ const KNOWN: &[Known] = &[
     Known {
         name: "prime-agent",
         executable: "prime-agent",
-        template: "prime-agent -p --cwd \"$PWD\" {prompt}",
+        template: "prime-agent -p --mode json --cwd \"$PWD\" {prompt}",
     },
 ];
 

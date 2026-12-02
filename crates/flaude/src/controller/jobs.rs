@@ -16,9 +16,11 @@ use super::{Controller, with_controller};
 use crate::notify::NotificationKind;
 use crate::tabs::TabId;
 use crate::watch::{self, JOBS_PENDING};
+use flaude_ctl::jobs::harness;
 use flaude_ctl::jobs::root::ensure_jobs_root;
 use flaude_ctl::jobs::state::{self, JobState};
 use flaude_ctl::jobs::store::{self, JobPaths};
+use flaude_proto::AgentKind;
 use std::path::PathBuf;
 
 /// The job id a `tab.new` run text carries (SPEC §3.19.4a): exactly
@@ -117,7 +119,27 @@ impl Controller {
     /// mark immediately, and cover its `status` file with the watcher (SPEC §3.19.6).
     pub(crate) fn job_seen(&self, id: TabId, job: u64) {
         self.refresh_job(id, job);
+        self.apply_job_mark(id, job);
         self.restart_job_watch();
+    }
+
+    /// Give a worker tab the mark of its harness (SPEC §3.19.12). Detection cannot do it: the
+    /// tab's foreground process is the `run-job` wrapper, the harness runs in its own group.
+    /// A tab that already has an agent kind (hooks got there first) keeps it.
+    fn apply_job_mark(&self, id: TabId, job: u64) {
+        let Some(kind) = read_job_kind(job) else {
+            return;
+        };
+        self.store.update(|store| {
+            let Some(mut agent) = store.get(id).map(|tab| tab.agent.clone()) else {
+                return;
+            };
+            if agent.kind != AgentKind::Shell {
+                return;
+            }
+            agent.kind = kind;
+            store.set_agent(id, agent);
+        });
     }
 
     /// The tab's pty reported a child ended (a finished command, or the shell itself
@@ -185,9 +207,67 @@ fn read_job_state(job: u64) -> Option<JobState> {
         .map(state::job_state)
 }
 
+/// The agent a harness stands for: its own name when that is a known agent (`prime-agent`,
+/// `claude`), else the program its `[workers]` command starts (`fast = "claude -p {prompt}"`).
+/// `None` keeps the plain shell glyph.
+fn kind_for_harness(name: &str, template: Option<&str>) -> Option<AgentKind> {
+    let known = |kind: &AgentKind| !matches!(kind, AgentKind::Shell | AgentKind::Other);
+    if let Some(kind) = flaude_proto::status::kind_from_name(name).filter(known) {
+        return Some(kind);
+    }
+    let program = template?.split_whitespace().next()?;
+    crate::agent_detect::classify("", program, &[]).filter(known)
+}
+
+/// The raw event feed of job `job` (SPEC §3.19.13), whether or not the file exists yet.
+pub(crate) fn job_events_path(job: u64) -> Option<PathBuf> {
+    Some(JobPaths::new(&jobs_root()?, job).events())
+}
+
+/// Whether job `job`'s harness streams a live feed: its `[workers]` template says so.
+pub(crate) fn job_streams(job: u64) -> bool {
+    let Some(root) = jobs_root() else {
+        return false;
+    };
+    let Ok(meta) = store::read_meta(&JobPaths::new(&root, job)) else {
+        return false;
+    };
+    let table = harness::load(harness::config_path().as_deref());
+    table
+        .template(&meta.harness)
+        .is_some_and(flaude_ctl::jobs::feed::is_prime_stream)
+}
+
+/// The mark kind of job `job`'s harness, from its `meta.json` and the `[workers]` table.
+fn read_job_kind(job: u64) -> Option<AgentKind> {
+    let root = jobs_root()?;
+    let meta = store::read_meta(&JobPaths::new(&root, job)).ok()?;
+    let table = harness::load(harness::config_path().as_deref());
+    kind_for_harness(&meta.harness, table.template(&meta.harness))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_harness_takes_its_agents_mark_by_name_or_by_command() {
+        assert_eq!(
+            kind_for_harness("prime-agent", None),
+            Some(AgentKind::PrimeAgent)
+        );
+        assert_eq!(
+            kind_for_harness("fast", Some("claude -p {prompt}")),
+            Some(AgentKind::Claude)
+        );
+        assert_eq!(
+            kind_for_harness("x", Some("/opt/bin/codex exec {prompt}")),
+            Some(AgentKind::Codex)
+        );
+        assert_eq!(kind_for_harness("echo", Some("echo {prompt}")), None);
+        assert_eq!(kind_for_harness("other", None), None);
+        assert_eq!(kind_for_harness("shell", None), None);
+    }
 
     #[test]
     fn a_spawn_run_text_names_the_job() {

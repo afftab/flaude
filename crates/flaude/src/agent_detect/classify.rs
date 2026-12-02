@@ -33,6 +33,7 @@ fn named(name: &str) -> Option<AgentKind> {
         "opencode" => Some(AgentKind::OpenCode),
         "aider" => Some(AgentKind::Aider),
         "amp" => Some(AgentKind::Amp),
+        "prime-agent" => Some(AgentKind::PrimeAgent),
         _ => None,
     }
 }
@@ -318,6 +319,14 @@ mod tests {
         assert_eq!(
             kind("/usr/local/bin/amp", "amp", &["amp"]),
             Some(AgentKind::Amp)
+        );
+        assert_eq!(
+            kind(
+                "/Users/someone/.local/bin/prime-agent",
+                "prime-agent",
+                &["prime-agent", "-p"]
+            ),
+            Some(AgentKind::PrimeAgent)
         );
         assert_eq!(
             kind("/usr/local/bin/gemini", "gemini", &["gemini"]),

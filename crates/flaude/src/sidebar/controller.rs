@@ -209,7 +209,7 @@ define_class!(
     }
 
     unsafe impl NSTableViewDelegate for SidebarController {
-        /// Row heights differ by anatomy (SPEC §3.9.4): 40 for tabs, 26 for nested rows.
+        /// Row heights differ by anatomy (SPEC §3.9.4): 40 for tabs, spawned tabs and sub-agents, 26 for `+N more`.
         #[unsafe(method(tableView:heightOfRow:))]
         fn height_of_row(&self, _table: &NSTableView, row: isize) -> f64 {
             self.row_height(row)

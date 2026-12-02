@@ -24,7 +24,6 @@ use std::cell::{Cell, RefCell};
 /// Label for a sub-agent that reported no `agent_type` (Claude's internal agents do not).
 const UNTYPED_LABEL: &str = "Sub-agent";
 /// Separator between a sub-agent's type and its activity.
-const SEPARATOR: &str = " · ";
 /// Ends a title that was cut to fit its width.
 const ELLIPSIS: &str = "…";
 
@@ -35,25 +34,37 @@ fn rect(x: f64, y: f64, w: f64, h: f64) -> NSRect {
     NSRect::new(NSPoint::new(x, y), NSSize::new(w, h))
 }
 
-/// `runs` cut to `width` as one string and drawn in the 11 pt nested-row font.
-pub fn runs_label(runs: &[Run], width: f64) -> Retained<NSAttributedString> {
-    let fits = fit_runs(runs, width, |text| text_width(text, &theme::fonts().path));
-    attributed(&fits)
+/// `runs` cut to `width` as one string and drawn in the row's title font (the same 12 pt
+/// as every tab's title, SPEC §3.9.4).
+pub fn title_label(runs: &[Run], width: f64) -> Retained<NSAttributedString> {
+    let font = theme::fonts().title.clone();
+    let fits = fit_runs(runs, width, |text| text_width(text, &font));
+    attributed(&fits, &font)
 }
 
-/// The styled runs of a sub-agent's title before any cut.
-pub fn child_runs(child: &SubAgentInfo) -> Vec<Run> {
+/// `runs` cut to `width` and drawn in the 11 pt second-line font.
+pub fn detail_label(runs: &[Run], width: f64) -> Retained<NSAttributedString> {
+    let font = theme::fonts().path.clone();
+    let fits = fit_runs(runs, width, |text| text_width(text, &font));
+    attributed(&fits, &font)
+}
+
+/// The first line of a sub-agent's row: its type, like a tab's title.
+pub fn child_title(child: &SubAgentInfo) -> Vec<Run> {
     let name = child
         .kind
         .as_deref()
         .filter(|kind| !kind.trim().is_empty())
         .unwrap_or(UNTYPED_LABEL);
-    let theme = theme::current();
-    let mut runs = vec![(name.to_string(), theme.text_normal)];
-    if let Some(activity) = child_activity(child) {
-        runs.push((format!("{SEPARATOR}{activity}"), theme.text_muted));
-    }
-    runs
+    vec![(name.to_string(), theme::current().text_normal)]
+}
+
+/// The second line: what it is doing, like a tab's path/activity line.
+pub fn child_detail(child: &SubAgentInfo) -> Vec<Run> {
+    let muted = theme::current().text_muted;
+    child_activity(child)
+        .map(|activity| vec![(activity, muted)])
+        .unwrap_or_default()
 }
 
 /// `runs` read as one string, cut at a character boundary to fit `width` with `…` at the end;
@@ -153,10 +164,8 @@ pub fn child_status(child: &SubAgentInfo) -> Option<StatusKind> {
     }
 }
 
-/// One label made of coloured runs, in the 11 pt nested-row font.
-fn attributed(parts: &[(String, Rgba)]) -> Retained<NSAttributedString> {
-    let font = theme::fonts();
-    let label_font = font.path.clone();
+/// One label made of coloured runs in `label_font`.
+fn attributed(parts: &[(String, Rgba)], label_font: &NSFont) -> Retained<NSAttributedString> {
     let text = NSMutableAttributedString::new();
     for (run, color) in parts {
         let range = NSRange::new(text.length(), 0);
@@ -165,7 +174,7 @@ fn attributed(parts: &[(String, Rgba)]) -> Retained<NSAttributedString> {
         let color = color.ns();
         // SAFETY: an NSFont and an NSColor are the values these attribute names expect.
         unsafe {
-            text.addAttribute_value_range(NSFontAttributeName, &label_font, run);
+            text.addAttribute_value_range(NSFontAttributeName, label_font, run);
             text.addAttribute_value_range(NSForegroundColorAttributeName, &color, run);
         }
     }
@@ -181,8 +190,12 @@ pub struct ChildIvars {
     glyph_text: Retained<NSTextField>,
     glyph_icon: Retained<NSImageView>,
     label: Retained<NSTextField>,
+    /// The second line: the activity.
+    detail: Retained<NSTextField>,
     /// The title's styled runs, before the cut to the label's current width.
     runs: RefCell<Vec<Run>>,
+    /// The second line's runs.
+    detail_runs: RefCell<Vec<Run>>,
     status: Retained<StatusView>,
 }
 
@@ -219,7 +232,8 @@ define_class!(
 impl ChildCellView {
     pub fn new(mtm: MainThreadMarker) -> Retained<ChildCellView> {
         let fonts = theme::fonts();
-        let label = make_label(mtm, &fonts.path, NSLineBreakMode::ByTruncatingTail);
+        let label = make_label(mtm, &fonts.title, NSLineBreakMode::ByTruncatingTail);
+        let detail = make_label(mtm, &fonts.path, NSLineBreakMode::ByTruncatingTail);
         let glyph_text = make_label(mtm, &fonts.title, NSLineBreakMode::ByClipping);
         let ivars = ChildIvars {
             tab_id: Cell::new(None),
@@ -229,11 +243,18 @@ impl ChildCellView {
             glyph_text,
             glyph_icon: make_glyph_icon(mtm),
             label,
+            detail,
             runs: RefCell::new(Vec::new()),
+            detail_runs: RefCell::new(Vec::new()),
             status: StatusView::new(mtm),
         };
         let this = mtm.alloc::<ChildCellView>().set_ivars(ivars);
-        let frame = rect(0.0, 0.0, theme::SIDEBAR_WIDTH, theme::CHILD_CELL_HEIGHT);
+        let frame = rect(
+            0.0,
+            0.0,
+            theme::SIDEBAR_WIDTH,
+            theme::ROW_HEIGHT + theme::ROW_GAP,
+        );
         // SAFETY: NSView designated initialiser.
         let view: Retained<ChildCellView> = unsafe { msg_send![super(this), initWithFrame: frame] };
         view.assemble();
@@ -250,6 +271,7 @@ impl ChildCellView {
         self.addSubview(&ivars.glyph_text);
         self.addSubview(&ivars.glyph_icon);
         self.addSubview(&ivars.label);
+        self.addSubview(&ivars.detail);
         self.addSubview(&ivars.status);
     }
 
@@ -264,23 +286,24 @@ impl ChildCellView {
     }
 
     /// Positions from the pure layout: pill from `NEST_PILL_X`, glyph at 38, text at 58 and
-    /// the status slot on the shared axis; the first line is centred 13 pt below the top.
+    /// the status slot on the shared axis; the first line is centred 13 pt below the top. A
+    /// sub-agent row is a 40 pt, two-line row like a spawned tab; `+N more` stays one line.
     fn relayout(&self) {
         let ivars = self.ivars();
         let width = self.bounds().size.width;
         let kind = ivars.key.get().map_or(RowKind::Child, RowKey::kind);
         let axes: Axes = layout::axes(kind, width);
         let pill_y = theme::ROW_GAP / 2.0;
+        let height = layout::cell_height(kind) - theme::ROW_GAP;
         instant(|| {
             ivars.pill.setFrame(rect(
                 axes.pill_x,
                 pill_y,
                 (width - axes.pill_x - theme::ROW_INSET_X).max(0.0),
-                theme::ROW_HEIGHT_CHILD,
+                height,
             ));
         });
-        let line_y =
-            pill_y + theme::ROW_HEIGHT_CHILD - theme::FIRST_LINE_CENTER - theme::TITLE_LINE / 2.0;
+        let line_y = pill_y + height - theme::FIRST_LINE_CENTER - theme::TITLE_LINE / 2.0;
         let glyph = rect(axes.glyph_x, line_y, theme::GLYPH_SLOT, theme::TITLE_LINE);
         ivars.glyph_text.setFrame(glyph);
         ivars.glyph_icon.setFrame(glyph);
@@ -288,6 +311,10 @@ impl ChildCellView {
         ivars
             .label
             .setFrame(rect(axes.text_x, line_y, label_width, theme::TITLE_LINE));
+        let detail_y = pill_y + theme::ROW_TEXT_TOP;
+        ivars
+            .detail
+            .setFrame(rect(axes.text_x, detail_y, label_width, theme::PATH_LINE));
         self.refresh_label();
         let slot_x = axes.status_center() - theme::TRAILING_SLOT / 2.0;
         ivars.status.setFrame(rect(
@@ -323,36 +350,40 @@ impl ChildCellView {
     fn apply_content(&self, tab: &Tab, key: RowKey) {
         let ivars = self.ivars();
         let faint = theme::current().text_faint;
-        let runs = match key {
+        let (runs, detail) = match key {
             RowKey::Child(_, index) => {
                 let Some(child) = tab.agent.subagents.get(index) else {
                     return;
                 };
                 draw_mark(&ivars.glyph_text, &ivars.glyph_icon, tab.agent.kind, faint);
                 ivars.status.set_kind(child_status(child));
-                child_runs(child)
+                (child_title(child), child_detail(child))
             }
             RowKey::More(_) => {
                 let (_, hidden) = layout::visible_children(tab);
                 hide_mark(&ivars.glyph_text, &ivars.glyph_icon);
                 ivars.status.set_kind(None);
-                vec![(format!("+{hidden} more"), faint)]
+                (vec![(format!("+{hidden} more"), faint)], Vec::new())
             }
             RowKey::Tab(_) => {
                 hide_mark(&ivars.glyph_text, &ivars.glyph_icon);
                 ivars.status.set_kind(None);
-                Vec::new()
+                (Vec::new(), Vec::new())
             }
         };
         ivars.runs.replace(runs);
+        ivars.detail_runs.replace(detail);
     }
 
     /// The title cut to the label's current width (SPEC §3.9.4: tail-truncated as a whole).
     fn refresh_label(&self) {
         let ivars = self.ivars();
         let width = ivars.label.frame().size.width;
-        let label = runs_label(&ivars.runs.borrow(), width);
+        let label = title_label(&ivars.runs.borrow(), width);
         ivars.label.setAttributedStringValue(&label);
+        let detail_width = ivars.detail.frame().size.width;
+        let detail = detail_label(&ivars.detail_runs.borrow(), detail_width);
+        ivars.detail.setAttributedStringValue(&detail);
     }
 
     /// Hover/pressed follow the row; a nested row is never selected and shows no hint.
@@ -426,8 +457,14 @@ mod tests {
         text.chars().count() as f64 * 10.0
     }
 
-    fn child_label(child: &SubAgentInfo, width: f64) -> String {
-        runs_label(&child_runs(child), width).string().to_string()
+    fn title_text(child: &SubAgentInfo, width: f64) -> String {
+        title_label(&child_title(child), width).string().to_string()
+    }
+
+    fn detail_text(child: &SubAgentInfo) -> String {
+        detail_label(&child_detail(child), 1000.0)
+            .string()
+            .to_string()
     }
 
     fn parts(runs: &[Run]) -> Vec<(String, Rgba)> {
@@ -486,28 +523,24 @@ mod tests {
     #[test]
     fn the_real_font_cuts_a_long_title_with_an_ellipsis() {
         let long = child(Some("general-purpose"), AgentPhase::Working, Some("Edit"));
-        let narrow = child_label(&long, 100.0);
+        let narrow = title_text(&long, 60.0);
         assert!(narrow.ends_with('…'), "{narrow}");
-        assert!(!narrow.ends_with("·…"), "{narrow}");
-        let wide = child_label(&long, 1000.0);
-        assert_eq!(wide, "general-purpose · Editing");
+        assert_eq!(title_text(&long, 1000.0), "general-purpose");
+        assert_eq!(detail_text(&long), "Editing");
     }
 
     #[test]
-    fn labels_use_the_type_then_the_activity() {
-        let text = |c: &SubAgentInfo| child_label(c, 1000.0);
-        assert_eq!(
-            text(&child(Some("Explore"), AgentPhase::Working, Some("Grep"))),
-            "Explore · Searching"
-        );
+    fn the_first_line_is_the_type_and_the_second_the_activity() {
+        let title = |c: &SubAgentInfo| title_text(c, 1000.0);
+        let working = child(Some("Explore"), AgentPhase::Working, Some("Grep"));
+        assert_eq!(title(&working), "Explore");
+        assert_eq!(detail_text(&working), "Searching");
         // no type reported (Claude's internal agents): a neutral name
-        assert_eq!(
-            text(&child(None, AgentPhase::Done, None)),
-            "Sub-agent · Done"
-        );
-        assert_eq!(
-            text(&child(Some("  "), AgentPhase::Idle, None)),
-            "Sub-agent"
-        );
+        let internal = child(None, AgentPhase::Done, None);
+        assert_eq!(title(&internal), "Sub-agent");
+        assert_eq!(detail_text(&internal), "Done");
+        let idle = child(Some("  "), AgentPhase::Idle, None);
+        assert_eq!(title(&idle), "Sub-agent");
+        assert_eq!(detail_text(&idle), "");
     }
 }

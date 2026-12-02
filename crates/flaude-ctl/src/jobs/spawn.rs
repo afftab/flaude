@@ -3,6 +3,7 @@
 //! exceeded by concurrent spawns. If the app refuses or is absent, the folder is deleted:
 //! there is no background-process fallback (SPEC §3.19.4a).
 
+use crate::jobs::display;
 use crate::jobs::harness;
 use crate::jobs::lock;
 use crate::jobs::root::ensure_jobs_root;
@@ -48,7 +49,11 @@ pub fn spawn(args: SpawnArgs) -> Result<String, String> {
         task: &task,
     };
     let (id, paths) = claim_job(&root, new_job, table.max_running)?;
-    let opened = open_tab(&paths, parent.as_deref(), args.socket.as_deref());
+    let tab = TabLook {
+        title: display::tab_title(&args.harness, &task),
+        cwd: cwd.clone(),
+    };
+    let opened = open_tab(&paths, &tab, parent.as_deref(), args.socket.as_deref());
     match opened {
         Ok(_) => Ok(format!("job {id} {}", paths.folder.display())),
         Err(error) => {
@@ -125,18 +130,27 @@ fn claim_job(root: &Path, job: NewJob, cap: u32) -> Result<(u64, JobPaths), Stri
     store::create_job(root, job).map_err(|error| format!("cannot create the job folder: {error}"))
 }
 
+/// How the worker tab looks in the sidebar: what it was asked, and the project directory
+/// the harness works in (the wrapper finds its job folder by id, so the tab's own directory
+/// is free to be the one the user recognises).
+struct TabLook {
+    title: String,
+    cwd: String,
+}
+
 /// Ask the app to open the worker tab (SPEC §3.19.4a): an ordinary nested tab whose shell
 /// runs `flaude-ctl run-job <id>`, nested under the tab that called `spawn`.
 fn open_tab(
     paths: &JobPaths,
+    tab: &TabLook,
     parent: Option<&str>,
     socket: Option<&Path>,
 ) -> Result<TabInfo, String> {
     let id = paths.id().ok_or("the job folder is not an id")?;
     let sock = crate::jobs::discover_socket(socket, None)?;
     let params = TabNewParams {
-        cwd: Some(paths.folder.display().to_string()),
-        title: None,
+        cwd: Some(tab.cwd.clone()),
+        title: Some(tab.title.clone()),
         parent_tab_id: parent.map(|parent| parent.to_string()),
         run: Some(format!("flaude-ctl run-job {id}")),
     };

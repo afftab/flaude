@@ -11,7 +11,7 @@
 
 ## What it is
 
-Open a tab, run `claude`, `codex`, `gemini`, `opencode`, `aider`, `amp`, `vim` or a plain shell.
+Open a tab, run `claude`, `codex`, `gemini`, `opencode`, `aider`, `amp`, `prime-agent`, `vim` or a plain shell.
 Every tab is its own terminal with your login shell. Flaude notices which agent is running and
 marks the tab. If you turn on the optional hooks, the sidebar also shows whether each agent is
 **working**, **needs input** or **done**, so you can run several agents at once and still know

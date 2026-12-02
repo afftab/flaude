@@ -47,6 +47,7 @@ pub fn mark(kind: AgentKind) -> Option<Mark> {
         AgentKind::OpenCode => OPENCODE,
         AgentKind::Aider => AIDER,
         AgentKind::Amp => AMP,
+        AgentKind::PrimeAgent => PRIME_AGENT,
         AgentKind::Other => OTHER,
     };
     Some(Mark {
@@ -228,6 +229,20 @@ const AMP: &[Cmd] = &[
     Cmd::Close,
 ];
 
+/// The Prime Agent mark: a double prime (two downward-tapering, slightly slanted wedges).
+const PRIME_AGENT: &[Cmd] = &[
+    Cmd::Move(0.14, 0.96),
+    Cmd::Line(0.42, 0.96),
+    Cmd::Line(0.24, 0.04),
+    Cmd::Line(0.16, 0.04),
+    Cmd::Close,
+    Cmd::Move(0.58, 0.96),
+    Cmd::Line(0.86, 0.96),
+    Cmd::Line(0.68, 0.04),
+    Cmd::Line(0.6, 0.04),
+    Cmd::Close,
+];
+
 /// The generic diamond of an unknown agent.
 const OTHER: &[Cmd] = &[
     Cmd::Move(0.5, 0.98),
@@ -310,13 +325,14 @@ fn unit(origin: NSPoint, size: f64, x: f64, y: f64) -> NSPoint {
 mod tests {
     use super::*;
 
-    const KINDS: [AgentKind; 7] = [
+    const KINDS: [AgentKind; 8] = [
         AgentKind::Claude,
         AgentKind::Codex,
         AgentKind::Gemini,
         AgentKind::OpenCode,
         AgentKind::Aider,
         AgentKind::Amp,
+        AgentKind::PrimeAgent,
         AgentKind::Other,
     ];
 

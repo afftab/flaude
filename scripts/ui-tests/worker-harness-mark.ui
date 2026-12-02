@@ -1,0 +1,13 @@
+# tabs: 1
+# cfg: [workers]
+# cfg: test = "prime-agent -p {prompt}"
+# A worker tab shows the mark of its harness (SPEC §3.19.12), not the plain shell glyph: the
+# wrapper is the tab's foreground process, so detection cannot see the harness. Here the
+# fixture harness `test` runs `prime-agent`, so the worker tab is a Prime Agent tab, and
+# the orchestrator tab stays a shell.
+job-fake 1 running
+wait 900
+expect-tabs 2
+expect-agent-kind 1 prime-agent
+expect-agent-kind 0 shell
+quit

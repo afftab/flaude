@@ -86,6 +86,26 @@ pub fn parse(text: &str) -> Vec<Entry> {
     text.lines().flat_map(parse_line).collect()
 }
 
+/// Every entry of a worker's `events.jsonl` (SPEC §3.19.13), lines it cannot read skipped.
+pub fn parse_feed(text: &str) -> Vec<Entry> {
+    text.lines()
+        .flat_map(flaude_ctl::jobs::feed::parse_prime_line)
+        .map(Entry::from)
+        .collect()
+}
+
+impl From<flaude_ctl::jobs::feed::FeedEntry> for Entry {
+    fn from(entry: flaude_ctl::jobs::feed::FeedEntry) -> Entry {
+        use flaude_ctl::jobs::feed::FeedEntry;
+        match entry {
+            FeedEntry::Prompt(text) => Entry::Prompt(text),
+            FeedEntry::Reply(text) => Entry::Reply(text),
+            FeedEntry::Tool { name, summary } => Entry::Tool { name, summary },
+            FeedEntry::Result { summary, error } => Entry::Result { summary, error },
+        }
+    }
+}
+
 /// The entries of one JSONL line: none for a line that is not JSON or not a message.
 pub fn parse_line(line: &str) -> Vec<Entry> {
     let Ok(value) = serde_json::from_str::<Value>(line) else {

@@ -365,6 +365,7 @@ fn kind_names_round_trip() {
         AgentKind::OpenCode,
         AgentKind::Aider,
         AgentKind::Amp,
+        AgentKind::PrimeAgent,
         AgentKind::Other,
     ] {
         assert_eq!(kind_from_name(kind.name()), Some(kind));

@@ -1,17 +1,19 @@
 //! `run-job`: the wrapper process behind every worker tab (SPEC §3.19.4b, §3.19.4d). It
 //! holds the job's lock for its whole life, runs the harness template via `/bin/sh -c` in
 //! the job's working directory and its own process group, copies the harness's stdout to
-//! `result.md` and to the terminal, forwards SIGTERM/SIGHUP to the harness's process group,
+//! `result.md` and to the terminal (a JSON event stream becomes plain entries, §3.19.13), forwards SIGTERM/SIGHUP to the harness's process group,
 //! and writes `status` as its last act. There is no pid-based fallback and no retry: the
 //! lock and `status` decide everything (SPEC §3.19.4).
 
+use crate::jobs::display;
+use crate::jobs::feed::{self, FeedEntry};
 use crate::jobs::harness;
 use crate::jobs::lock;
 use crate::jobs::root::ensure_jobs_root;
 use crate::jobs::state::Status;
 use crate::jobs::store::{self, JobPaths, MAX_TASK_BYTES};
 use std::fs::File;
-use std::io::{self, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -63,7 +65,9 @@ pub fn run(job_id: u64) -> i32 {
         Ok(started) => started,
         Err(code) => return code,
     };
+    let began = std::time::Instant::now();
     let exit = stream_and_wait(started);
+    print_footer(exit, began.elapsed());
     debug_stop("before-status", &paths.folder);
     if let Err(error) = store::write_status(&paths, status_for(exit)) {
         return fail(&format!("cannot write the job status: {error}"));
@@ -88,10 +92,16 @@ fn status_for(exit: i32) -> Status {
     }
 }
 
-/// The harness process and its open `result.md` file, ready to be streamed.
+/// The raw event stream is capped at this many bytes in `events.jsonl` (SPEC §3.19.13).
+const MAX_EVENT_BYTES: usize = 8 * 1024 * 1024;
+
+/// The harness process and its open `result.md` file, ready to be streamed. `events` is the
+/// `events.jsonl` file of a harness that streams JSON events; `result.md` then holds the
+/// worker's last reply instead of the raw stream.
 struct Started {
     child: Child,
     result: File,
+    events: Option<File>,
 }
 
 /// Read the job's facts back and start the harness (SPEC §3.19.2, §3.19.4b): the template
@@ -142,7 +152,40 @@ fn start_harness(paths: &JobPaths) -> Result<Started, i32> {
         Ok(child) => child,
         Err(error) => return Err(fail(&format!("cannot start the harness: {error}"))),
     };
-    Ok(Started { child, result })
+    print_banner(&meta.harness, &meta.cwd, &task);
+    let events = open_events(paths, template);
+    Ok(Started {
+        child,
+        result,
+        events,
+    })
+}
+
+/// Create `events.jsonl` when the template streams events (SPEC §3.19.13).
+fn open_events(paths: &JobPaths, template: &str) -> Option<File> {
+    if !feed::is_prime_stream(template) {
+        return None;
+    }
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(paths.events())
+        .ok()
+}
+
+/// Say on the terminal what this tab is running (terminal only, never `result.md`).
+fn print_banner(harness: &str, cwd: &str, task: &str) {
+    let mut terminal = io::stdout();
+    let _ = terminal.write_all(display::banner(harness, cwd, task).as_bytes());
+    let _ = terminal.flush();
+}
+
+/// Say on the terminal how the harness ended.
+fn print_footer(exit: i32, elapsed: std::time::Duration) {
+    let mut terminal = io::stdout();
+    let _ = terminal.write_all(display::footer(exit, elapsed).as_bytes());
+    let _ = terminal.flush();
 }
 
 /// Build and start the `/bin/sh -c` command for one template.
@@ -173,13 +216,25 @@ fn spawn_harness(
     Ok(child)
 }
 
-/// Copy the harness's stdout to the terminal and to `result.md` until EOF, then reap the
-/// harness. `result.md` stops at the cap and gains a marker line; stderr reaches only the
-/// terminal (it is inherited).
+/// Copy the harness's output until EOF, then reap the harness: plain stdout goes to the
+/// terminal and `result.md`; an event stream goes through [`stream_events`].
 fn stream_and_wait(mut started: Started) -> i32 {
-    let mut pipe = started.child.stdout.take().expect("stdout was piped");
+    let pipe = started.child.stdout.take().expect("stdout was piped");
+    match started.events.take() {
+        Some(events) => stream_events(pipe, events, &mut started.result),
+        None => copy_plain(pipe, &mut started.result),
+    }
+    let status = match started.child.wait() {
+        Ok(status) => status,
+        Err(error) => return fail(&format!("cannot reap the harness: {error}")),
+    };
+    exit_code(status)
+}
+
+/// Plain stdout to the terminal and `result.md`. `result.md` stops at the cap and gains a
+/// marker line; stderr reaches only the terminal (it is inherited).
+fn copy_plain(mut pipe: impl Read, result: &mut File) {
     let mut terminal = io::stdout();
-    let mut result = started.result;
     let mut buffer = [0u8; 8192];
     let mut written = 0usize;
     let mut dropped = 0usize;
@@ -205,11 +260,33 @@ fn stream_and_wait(mut started: Started) -> i32 {
     if !file_failed && dropped > 0 {
         let _ = result.write_all(TRUNCATED_MARKER.as_bytes());
     }
-    let status = match started.child.wait() {
-        Ok(status) => status,
-        Err(error) => return fail(&format!("cannot reap the harness: {error}")),
-    };
-    exit_code(status)
+}
+
+/// An event stream: each line is kept raw in `events.jsonl` (capped), shown on the terminal
+/// as plain entries the moment it arrives, and the last reply becomes `result.md`.
+fn stream_events(pipe: impl Read, mut events: File, result: &mut File) {
+    let mut terminal = io::stdout();
+    let mut kept = 0usize;
+    let mut last_reply: Option<String> = None;
+    for line in BufReader::new(pipe).lines() {
+        let Ok(line) = line else {
+            break;
+        };
+        if kept + line.len() < MAX_EVENT_BYTES {
+            kept += line.len() + 1;
+            let _ = writeln!(events, "{line}");
+        }
+        for entry in feed::parse_prime_line(&line) {
+            let _ = terminal.write_all(feed::terminal_text(&entry).as_bytes());
+            if let FeedEntry::Reply(text) = entry {
+                last_reply = Some(text);
+            }
+        }
+        let _ = terminal.flush();
+    }
+    if let Some(reply) = last_reply {
+        let _ = writeln!(result, "{reply}");
+    }
 }
 
 /// The harness's exit code; a harness killed by a signal reports 128 + signal, the shell

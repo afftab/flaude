@@ -492,10 +492,10 @@ fn spawn_asks_the_app_for_a_nested_tab() {
     };
     assert_eq!(params.run.as_deref(), Some("flaude-ctl run-job 1"));
     assert_eq!(params.parent_tab_id.as_deref(), Some("parent-9"));
-    assert_eq!(
-        params.cwd.as_deref(),
-        Some(folder.display().to_string().as_str())
-    );
+    // The tab shows the project directory the harness works in, not the job folder, and a
+    // title that names the harness and the task (SPEC §3.19.12).
+    assert_eq!(params.cwd.as_deref(), Some(meta.cwd.as_str()));
+    assert_eq!(params.title.as_deref(), Some("echo: hello job"));
 }
 
 #[test]
@@ -661,4 +661,36 @@ fn a_missing_job_folder_is_reported_by_every_command() {
             "{args:?}"
         );
     }
+}
+
+// ---------------------------------------------------------------- live feed (3.19.13)
+
+#[test]
+fn a_streaming_harness_gets_a_feed_file_plain_terminal_lines_and_its_last_reply_as_the_result() {
+    let script_dir = tempfile::tempdir().unwrap();
+    let script = script_dir.path().join("fake-prime.sh");
+    std::fs::write(
+        &script,
+        concat!(
+            "echo '{\"type\":\"tool_execution_start\",\"toolName\":\"bash\",\"args\":{\"command\":\"ls\"}}'\n",
+            "echo '{\"type\":\"tool_execution_end\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"a b\"}]},\"isError\":false}'\n",
+            "echo '{\"type\":\"message_end\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"all done\"}]}}'\n",
+        ),
+    )
+    .unwrap();
+    let template = format!("/bin/sh {} #prime-agent --mode json", script.display());
+    let env = TestEnv::new(&[("fake", &template)]);
+    let (id, paths) = new_job(&env, "fake", "task text");
+    let output = wrapper(&env, id, None).wait_with_output().unwrap();
+    let terminal = String::from_utf8_lossy(&output.stdout);
+    assert!(terminal.contains("▸ bash  ls"), "{terminal}");
+    assert!(terminal.contains("↳ a b"), "{terminal}");
+    assert!(!terminal.contains("tool_execution_start"), "{terminal}");
+    let events = std::fs::read_to_string(paths.events()).unwrap();
+    assert_eq!(events.lines().count(), 3, "{events}");
+    assert_eq!(
+        std::fs::read_to_string(paths.result()).unwrap(),
+        "all done\n"
+    );
+    assert_eq!(state_of(&env, id), JobState::Done(0));
 }

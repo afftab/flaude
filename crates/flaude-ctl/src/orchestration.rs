@@ -34,8 +34,11 @@ flaude-ctl spawn <harness> \"<task, with every file path and acceptance check it
 
 - It prints `job <id> <folder>`. `<harness>` is a name from the `[workers]` table of
   `~/.config/flaude/config.toml`; `flaude-ctl jobs` lists the jobs.
-- `flaude-ctl wait <id>` blocks and prints `<id> done|failed|lost <exit> <result path>`.
-  At its timeout it prints `<id> running`: call it again. Read the result file only when needed.
+- `flaude-ctl wait <id>` blocks and prints `<id> done|failed|lost <exit> <result path>`. It
+  returns the instant the job ends. Run it as a background command (for example Bash with
+  `run_in_background`) right after `spawn`, keep working, and you are woken when the job
+  finishes: never sleep, poll, or sit idle. Several jobs: `wait <id> <id>` returns on the first.
+  At its timeout it prints `<id> running`: start it again. Read the result file only when needed.
 - `flaude-ctl kill <id>` ends a running job. `busy <n> running: <ids>` means the limit is
   full: `wait`, then `spawn` again.
 - A task is plain text. Put the contents of a spec in it, or tell the worker which file to read.

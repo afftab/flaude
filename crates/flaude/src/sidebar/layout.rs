@@ -152,13 +152,13 @@ pub fn row_keys(tabs: &[Tab], options: &Options) -> Vec<RowKey> {
 }
 
 /// Height of one row including the gap below it: what the table stacks. A spawned tab is a
-/// 40 pt row whatever the sidebar mode (SPEC §3.9.5).
+/// 40 pt row whatever the sidebar mode (SPEC §3.9.5), and so is a sub-agent row (§3.9.4).
 pub fn cell_height(kind: RowKind) -> f64 {
     match kind {
         RowKind::Tab => theme::ROW_HEIGHT + theme::ROW_GAP,
         RowKind::Line => theme::ROW_HEIGHT_COMPACT + theme::ROW_GAP,
-        RowKind::Spawned => theme::ROW_HEIGHT + theme::ROW_GAP,
-        RowKind::Child | RowKind::More => theme::CHILD_CELL_HEIGHT,
+        RowKind::Spawned | RowKind::Child => theme::ROW_HEIGHT + theme::ROW_GAP,
+        RowKind::More => theme::MORE_CELL_HEIGHT,
     }
 }
 

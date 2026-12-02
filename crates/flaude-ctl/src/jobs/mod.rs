@@ -8,10 +8,14 @@
 //! | [`store`] | job folders, facts, `status`, listing, pruning, `kill` |
 //! | [`lock`]  | the job flock and its close-on-exec descriptor |
 //! | [`harness`] | the `[workers]` table and job limits from the config |
+//! | [`display`] | worker tab title, start banner and end footer |
+//! | [`feed`]  | a streaming harness's events as plain entries (live view) |
 //! | [`run`]   | the wrapper process a worker tab runs |
 //! | [`spawn`] | create a job and ask the app for its tab |
 //! | [`wait`]  | block, event-driven, until a job ends |
 
+pub mod display;
+pub mod feed;
 pub mod harness;
 pub mod lock;
 pub mod root;

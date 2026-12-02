@@ -281,7 +281,7 @@ fn nested_row_geometry_matches_the_spec_axes() {
     assert_eq!(GUIDE_X, 27.5);
     // the first-line centre is 13 in both row types
     assert_eq!(FIRST_LINE_CENTER, 13.0);
-    assert_eq!((ROW_HEIGHT_CHILD - TITLE_LINE) / 2.0, 5.0);
+    assert_eq!((ROW_HEIGHT_MORE - TITLE_LINE) / 2.0, 5.0);
 }
 
 #[test]
